@@ -15,6 +15,9 @@ importers:
 
   .:
     dependencies:
+      katex:
+        specifier: ^0.18.4
+        version: 0.18.4
       manim-web:
         specifier: ^0.3.24
         version: 0.3.24(@types/node@26.2.0)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))
@@ -801,6 +804,10 @@ packages:
 
   katex@0.17.0:
     resolution: {integrity: sha512-Vdw0ATsQ9V+LuegM/BTwQqV/6cTl5lbGcIrU+BCgLxyf6bo38ybOr372tuSIxir3CN720flu1meYR6XzNMwQnw==}
+    hasBin: true
+
+  katex@0.18.4:
+    resolution: {integrity: sha512-IMPntbRLOU+eu88XDiFKqQ8Akhr9Tv7jDMXqPhjG9SI1JMA4DIgXk4x9k4skJz2NZJXBRbC+2pYBLj9olqcZow==}
     hasBin: true
 
   keyv@4.5.4:
@@ -2055,6 +2062,10 @@ snapshots:
   json-stable-stringify-without-jsonify@1.0.1: {}
 
   katex@0.17.0:
+    dependencies:
+      commander: 8.3.0
+
+  katex@0.18.4:
     dependencies:
       commander: 8.3.0
 

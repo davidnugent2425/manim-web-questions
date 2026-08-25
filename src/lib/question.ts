@@ -1,12 +1,18 @@
-// The framework-agnostic contract every question scene exposes to a host (the shell).
+// The framework-agnostic contract every question exposes to a host (the shell).
 //
-// A scene takes a container element from the host, mounts itself, and communicates
-// ONLY through emitted state — it never reads or writes the host's DOM. The shell
-// renders UI from SceneState / GradeResult.
+// Questions come in three type-discriminated forms. A question's *content* (prompt,
+// explanation, answers) is plain, JSON-serializable data the host renders; only an
+// `interactive` question additionally carries a `mount` (the module-owned renderer —
+// present only for the interactive/custom case). Multiple-choice and matching are pure
+// data: the host renders the widgets and grades against the data.
+//
+// An interactive scene takes a container element from the host, mounts itself, and
+// communicates ONLY through emitted state — it never reads or writes the host's DOM.
+// The shell renders UI from SceneState / GradeResult.
 
 export interface GradeResult {
   readonly ok: boolean;
-  /** The correct answer target (grid units), when the scene exposes one. */
+  /** The correct answer target (grid units), when an interactive scene exposes one. */
   readonly correct?: readonly number[];
   /** Machine-readable feedback lines for the shell to render. */
   readonly feedback: readonly string[];
@@ -34,12 +40,61 @@ export interface SceneApi {
 /** Mounts a scene into a host-provided container and returns its API. */
 export type QuestionMount = (container: HTMLElement) => SceneApi;
 
-/** A self-contained, catalog-addressable question. */
-export interface QuestionDefinition {
+export type QuestionType = 'interactive' | 'multiple-choice' | 'matching';
+
+/** A prose explanation the shell renders as markdown. */
+export interface TextExplanation {
+  readonly kind: 'text';
+  readonly text: string;
+}
+
+/** A video explanation the shell renders as an embed (e.g. a YouTube iframe). */
+export interface VideoExplanation {
+  readonly kind: 'video';
+  /** The embeddable video URL (start/end already encoded, if any). */
+  readonly videoUrl: string;
+  /** Optional lead-in prose rendered above the embed. */
+  readonly label?: string;
+}
+
+/** An explanation is typed so the shell decides how to present it (text or a video
+ * embed); content never carries presentation HTML such as an <iframe>. */
+export type QuestionExplanation = TextExplanation | VideoExplanation;
+
+/** Plain, JSON-serializable question prose that the host renders (markdown + LaTeX). */
+export interface QuestionContent {
+  readonly prompt: string;
+  readonly explanation?: QuestionExplanation;
+}
+
+interface QuestionIdentity {
   readonly id: string;
   readonly title: string;
+}
+
+/** A custom interactive: the ONLY question form that owns a renderer. Grades via SceneApi. */
+export interface InteractiveQuestion extends QuestionIdentity, QuestionContent {
+  readonly type: 'interactive';
   readonly mount: QuestionMount;
 }
 
+/** A single-select multiple-choice question; correctness lives with the data. */
+export interface MultipleChoiceQuestion extends QuestionIdentity, QuestionContent {
+  readonly type: 'multiple-choice';
+  readonly options: readonly { readonly text: string; readonly isCorrect: boolean }[];
+}
+
+/**
+ * A matching question. `matchPairs` is the correct pairing (left -> right); the host
+ * lets the user rebuild it and grades pairwise (all-or-nothing per direction here).
+ */
+export interface MatchingQuestion extends QuestionIdentity, QuestionContent {
+  readonly type: 'matching';
+  readonly matchPairs: readonly { readonly left: string; readonly right: string }[];
+}
+
+/** A catalog-addressable question, discriminated by `type`. */
+export type QuestionDefinition = InteractiveQuestion | MultipleChoiceQuestion | MatchingQuestion;
+
 /** Convenience wrapper so questions read declaratively in the shell/catalog. */
-export const defineQuestion = (definition: QuestionDefinition): QuestionDefinition => definition;
+export const defineQuestion = <T extends QuestionDefinition>(definition: T): T => definition;

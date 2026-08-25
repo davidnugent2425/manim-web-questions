@@ -1,23 +1,28 @@
 # community-3b1b-quizzes
 
-Interactive comprehension questions for 3blue1brown's video series, running in the
-browser. Each question is a **self-contained, framework-agnostic** manim scene built
-with [maloyan/manim-web](https://github.com/maloyan/manim-web) (renders to a
-`<canvas>`), hosted by a thin **Vue 3** shell. The repo is structured so contributors
-can add questions for any series / chapter.
+Comprehension questions for 3blue1brown's video series, running in the browser. A
+question is a self-contained, framework-agnostic module; a thin **Vue 3** shell hosts it.
+Under the **content-as-data** model (see [ADR-0002](docs/adr/0002-content-as-data.md)),
+question prose is plain portable data the shell renders, and only a custom interactive
+scene carries its own renderer. The repo is structured so contributors can add questions
+for any series / chapter.
 
-## What's here (first chunk)
+## What's here
 
 - **Shared kit** in `src/lib/` — the reusable building blocks that keep every question
   small: theme (the faithful 3b1b/manim palette + fonts), numberplane factory, axis
   labels, snap-on-release, world↔screen coordinate math, MathTex async helper, grab
-  forgiveness, arrow follower, grading helpers, and the `SceneApi` contract.
-- **One example question** — _Linear algebra, Chapter 1: "Drag the vector to its
-  label"_ at `src/linear-algebra/chapter-1/drag-vector/`, composed entirely from the
-  kit.
-- **A thin Vue 3 shell** (`src/App.vue`) that mounts a question via its `SceneApi`.
+  forgiveness, arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer**
+  (`md.ts`) for host prose, pure text-question grading (`text-grade.ts`), and the
+  `SceneApi` / `QuestionDefinition` contract.
+- **One chapter, five questions** — _Linear algebra, Chapter 1_ ship in one catalog:
+  three custom manim interactives (`drag-vector`, `add-vectors`, `scaled-vector`) plus
+  a **multiple-choice** ("adding two vectors") and a **matching** item, the latter two as
+  pure data the shell renders and grades.
+- **A thin Vue 3 shell** (`src/App.vue`) that renders prose from content, renders the MCQ
+  / matching widgets, and mounts each interactive via its `SceneApi`.
 - **Unit tests** (Vitest) for the pure logic + **browser parity e2e** (Playwright) that
-  proves the scene really renders and grades in Chromium.
+  prove the scenes and the data questions really render and grade in Chromium.
 
 ## Prereqs
 
@@ -53,38 +58,52 @@ src/
     theme.ts plane.ts coords.ts     palette + numberplane + coordinate math
     snapping.ts mathtex.ts grab.ts  snap-on-release, async text, grab forgiveness
     arrow.ts grade.ts state.ts      arrow follower, grading, state emitter
+    md.ts                           markdown + LaTeX (KaTeX) host prose renderer
+    text-grade.ts                   pure MCQ / matching grading
     question.ts                     the SceneApi + QuestionDefinition contract
+  catalog.ts                        the single shipped-question catalog
   linear-algebra/
     chapter-1/
-      drag-vector/
-        question.ts                 the example question (composed from the kit)
-  App.vue                           the Vue 3 shell (view only)
+      drag-vector/                  interactive: drag the vector to its label
+      add-vectors/                  interactive: drag the sum vector
+      scaled-vector/                interactive: drag the scaled vector -2.5v
+      matching/                     data: match the character to their view of vectors
+      vector-addition/              data: multiple-choice vector addition
+  App.vue                           the Vue 3 shell (hosts questions, renders prose)
 tests/                              unit tests
 e2e/                                browser parity tests
 ```
 
 ## How questions work
 
-Every question is a **framework-agnostic scene** exposing a small typed contract — the
-`SceneApi` (see `src/lib/question.ts`):
+Every question is a **type-discriminated `QuestionDefinition`** (see
+`src/lib/question.ts` and `CONTEXT.md`):
 
-```ts
-interface SceneApi {
-  checkAnswer(): GradeResult; // grade + lock interaction, return a structured verdict
-  reset(): void; // fresh, un-graded scene (no page reload)
-  dispose(): void; // tear down listeners + DOM
-  getState(): SceneState; // idle | graded
-  onState(listener): () => void; // subscribe; the shell renders from these events
-}
-```
+- **`interactive`** — a framework-agnostic manim scene exposing a small typed contract,
+  the `SceneApi`:
 
-The shell mounts `api = question.mount(container)`, renders UI purely from
-`SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Question
-text as data and a full quiz/catalog layer are planned future work — this chunk proves
-the reusable core and the contribution path.
+  ```ts
+  interface SceneApi {
+    checkAnswer(): GradeResult; // grade + lock interaction, return a structured verdict
+    reset(): void; // fresh, un-graded scene (no page reload)
+    dispose(): void; // tear down listeners + DOM
+    getState(): SceneState; // idle | graded
+    onState(listener): () => void; // subscribe; the shell renders from these events
+  }
+  ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a question, and
-`docs/adr/` for the architecture decisions.
+  The shell mounts `api = question.mount(container)`, renders UI purely from
+  `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals.
+
+- **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
+  (`options[].isCorrect`; `matchPairs` as the correct pairing). The shell renders the
+  widgets and grades against the data; no renderer lives in the module.
+
+For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`)
+and presents a typed `explanation` (prose, or a `video` embed the shell builds), so
+question prose is never duplicated in a scene. See `docs/adr/` for the architecture
+decisions, `CONTEXT.md` for the shared vocabulary, and
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to add a question.
 
 ## Supply chain
 

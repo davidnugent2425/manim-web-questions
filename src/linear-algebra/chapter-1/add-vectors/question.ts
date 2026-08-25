@@ -348,7 +348,15 @@ const createAddVectors = (container: HTMLElement): SceneApi => {
 
 /** The AddVectors question, addressable by the shell/catalog. */
 export const addVectors = defineQuestion({
+  type: 'interactive',
   id: 'linear-algebra/chapter-1/add-vectors',
   title: 'Drag the sum vector to the correct position',
+  // Prose content the host renders (markdown; the explanation is a typed video).
+  prompt: 'Drag the blue sum vector to the correct position',
+  explanation: {
+    kind: 'video',
+    videoUrl: 'https://www.youtube.com/embed/fNk_zzaMoSs?start=287&end=311',
+    label: 'The video will begin at the section relevant to the answer:',
+  },
   mount: createAddVectors,
 });

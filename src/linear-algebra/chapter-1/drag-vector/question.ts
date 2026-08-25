@@ -327,7 +327,12 @@ const createDragVector = (container: HTMLElement): SceneApi => {
 
 /** The DragVector question, addressable by the shell/catalog. */
 export const dragVector = defineQuestion({
+  type: 'interactive',
   id: 'linear-algebra/chapter-1/drag-vector',
   title: 'Drag the vector to its label',
+  // The prose the host renders. Moved out of the shell hardcode and out of the canvas
+  // under the content-as-data model: the host renders `prompt` (markdown + LaTeX); the
+  // scene keeps only its intrinsic in-canvas vector label, not duplicate prose.
+  prompt: 'Drag the vector into the correct position to match its label',
   mount: createDragVector,
 });

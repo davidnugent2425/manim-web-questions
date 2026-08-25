@@ -21,6 +21,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "katex": "^0.18.4",
     "manim-web": "^0.3.24",
     "vue": "^3.5.41"
   },

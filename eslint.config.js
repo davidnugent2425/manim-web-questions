@@ -20,5 +20,14 @@ export default tseslint.config(
       parserOptions: { parser: tseslint.parser },
     },
   },
+  {
+    // Only the shell (src/App.vue) renders trusted, locally-bundled question content via
+    // v-html: markdown prose, KaTeX math, and raw-HTML YouTube iframes in explanations.
+    // That's its core job, so v-html is legitimate there (the content is source data we
+    // control, not user input) - the case the rule's XSS concern is about. Narrow to the
+    // shell so future .vue components don't silently inherit the allowance.
+    files: ['src/App.vue'],
+    rules: { 'vue/no-v-html': 'off' },
+  },
   eslintConfigPrettier,
 );
