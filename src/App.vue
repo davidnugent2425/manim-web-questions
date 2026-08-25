@@ -1,35 +1,55 @@
 /* The display shell (Vue 3). Thin by design: it mounts a framework-agnostic question scene via its
 SceneApi and renders UI purely from emitted SceneState / GradeResult. No scene logic lives here. */
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { dragVector } from '@/linear-algebra/chapter-1/drag-vector/question';
-import type { SceneApi, SceneState } from '@/lib/question';
+import { addVectors } from '@/linear-algebra/chapter-1/add-vectors/question';
+import type { QuestionDefinition, SceneApi, SceneState } from '@/lib/question';
+
+/** The catalog of shipped questions shown in the picker. Flat for now (all chapter-1);
+ * a series/chapter nav is future scope. First entry is the default page. */
+const CATALOG = [dragVector, addVectors] as const;
 
 const canvasHost = ref<HTMLElement | null>(null);
 const sceneState = ref<SceneState>({ kind: 'idle' });
 const api = ref<SceneApi | null>(null);
+const currentId = ref<string>(CATALOG[0].id);
+const current = computed<QuestionDefinition>(() => {
+  return CATALOG.find((q) => q.id === currentId.value) ?? CATALOG[0];
+});
 
-onMounted(() => {
+const mountQuestion = (q: QuestionDefinition): void => {
+  api.value?.dispose();
+  api.value = null;
+  sceneState.value = { kind: 'idle' };
   if (!canvasHost.value) return;
-  api.value = dragVector.mount(canvasHost.value);
+  api.value = q.mount(canvasHost.value);
   sceneState.value = api.value.getState();
   api.value.onState((s) => {
     sceneState.value = s;
   });
-});
+};
 
-onBeforeUnmount(() => {
-  api.value?.dispose();
-});
+onMounted(() => mountQuestion(current.value));
+onBeforeUnmount(() => api.value?.dispose());
+
+// Switching the picker tears down the old scene and mounts the selected one.
+watch(currentId, () => mountQuestion(current.value));
 </script>
 
 <template>
   <main>
     <h1>3blue1brown interactive questions</h1>
-    <h2>{{ dragVector.title }}</h2>
-    <p class="prompt">
-      Drag the blue dot to the position that matches its vector label, then press Check&nbsp;Answer.
-    </p>
+
+    <div class="picker">
+      <label for="question-picker">Question</label>
+      <select id="question-picker" v-model="currentId" data-test="question-picker">
+        <option v-for="q in CATALOG" :key="q.id" :value="q.id">{{ q.title }}</option>
+      </select>
+    </div>
+
+    <h2>{{ current.title }}</h2>
+    <p class="prompt">Drag the blue vector into position, then press Check&nbsp;Answer.</p>
 
     <div ref="canvasHost" data-test="host" class="host"></div>
 
@@ -61,6 +81,23 @@ h2 {
   font-size: 20px;
   font-weight: 600;
   margin: 4px 0 8px;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.picker select {
+  background: #161b26;
+  color: #e6ecf2;
+  border: 1px solid #2a3340;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
 }
 
 .prompt {

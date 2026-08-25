@@ -10,7 +10,6 @@ import {
   NumberPlane,
   Scene,
   makeDraggable,
-  UL,
   DOWN,
   LEFT,
   type Draggable,
@@ -22,7 +21,8 @@ import { addGrabForgiveness } from '@/lib/grab';
 import { createArrow, retargetArrow } from '@/lib/arrow';
 import { renderMathTex } from '@/lib/mathtex';
 import { snapPoint } from '@/lib/snapping';
-import { worldToScreen } from '@/lib/coords';
+import { sceneWorldToScreen } from '@/lib/coords';
+import { createBuildEpoch } from '@/lib/epoch';
 import { withinMargin } from '@/lib/grade';
 import { defineQuestion, type GradeResult, type SceneApi, type SceneState } from '@/lib/question';
 import { createStateMachine } from '@/lib/state';
@@ -37,6 +37,13 @@ const DOT_MARGIN = 0.17; // dot sized to the on-screen width of 0.17 grid units
 const DRAG_FORGIVENESS = 0.5; // grab within 0.5 world units of the dot
 const LABEL_OFFSET_X = 1.0; // label offset from the correct arrow tip (x-left)
 const LABEL_OFFSET_Y = 0.5; // ... (y-up)
+// Floating-label center, world-units relative to the dot's CENTER (not nextTo: the dot
+// carries an invisible drag-forgiveness circle, so nextTo floats the label too far up-
+// left). A direct offset responds 1:1 to these constants. Sized to clear the visible
+// dot (radius 0.184) by a margin given the 2-row matrix glyph (≈1.25 world tall): the
+// dot's forgiving hit circle is intentionally ignored — only the visible dot matters.
+const VECTOR_LABEL_OFFSET_X = -0.8;
+const VECTOR_LABEL_OFFSET_Y = 1.0;
 const COMP_BUFF = 0.25; // clearance between a component label and its dashed guide
 const SCENE_WIDTH = 700; // manim-web canvas size (px)
 const SCENE_HEIGHT = 440;
@@ -50,21 +57,15 @@ interface DragVectorCtx {
   dot: Dot | null;
   arrow: Arrow | null;
   vectorLabel: MathTex | null;
+  /** False after a correct answer removes the user's dot + arrow. */
+  vectorVisible: boolean;
 }
 
-/** Map a world point to page-pixel coordinates for browser testing. Reuses the kit's
- * pure world↔screen camera math instead of reimplementing the NDC conversion here. */
-const toScreenCoords = (scene: Scene, wx: number, wy: number): { x: number; y: number } | null => {
-  const canvas = scene.getCanvas();
-  if (!canvas) return null;
-  return worldToScreen(
-    { x: wx, y: wy },
-    { frameWidth: scene.camera.frameWidth, frameHeight: scene.camera.frameHeight },
-    canvas.getBoundingClientRect(),
-  );
-};
-
 const createDragVector = (container: HTMLElement): SceneApi => {
+  // Instance-scoped build token: an async build() interrupted by reset()/dispose()/a
+  // shell switch must stop mutating instead of dereferencing the now-null scene after
+  // an awaited render. Per-mount so two live mounts never supersede each other.
+  const epoch = createBuildEpoch();
   const state = createStateMachine<SceneState>({ kind: 'idle' });
   const ctx: DragVectorCtx = {
     scene: null,
@@ -73,6 +74,7 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     dot: null,
     arrow: null,
     vectorLabel: null,
+    vectorVisible: true,
   };
 
   const dotEnd = (): Vector3Tuple => {
@@ -83,6 +85,7 @@ const createDragVector = (container: HTMLElement): SceneApi => {
   // Rebuild the scene from scratch into the same container. Kept as a fresh build so
   // reset() yields an un-graded, fully interactive scene WITHOUT reloading the page.
   const build = async (): Promise<void> => {
+    const token = epoch.begin();
     ctx.scene = new Scene(container, {
       width: SCENE_WIDTH,
       height: SCENE_HEIGHT,
@@ -101,6 +104,7 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     ctx.plane = plane;
 
     const axisLabels = await createAxisLabels(plane, integerRange(-6, 6), integerRange(-3, 3));
+    if (!epoch.isCurrent(token)) return; // superseded by a newer reset/dispose/switch
     ctx.scene.add(plane, ...axisLabels);
 
     // The draggable vector: a blue dot with a wider invisible grab area.
@@ -120,13 +124,22 @@ const createDragVector = (container: HTMLElement): SceneApi => {
       color: PALETTE.vector,
       fontSize: FONT.vector,
     });
-    ctx.vectorLabel.nextTo(ctx.dot, UL, 0.12);
+    if (!epoch.isCurrent(token)) return;
+    ctx.vectorLabel.moveTo([
+      ctx.dot.position.x + VECTOR_LABEL_OFFSET_X,
+      ctx.dot.position.y + VECTOR_LABEL_OFFSET_Y,
+      0,
+    ]);
 
     // No implicit render loop in a static scene: rebuild the arrow + label to track the
     // dot inside onDrag/onDragEnd. putStartAndEndOn (NOT become) so the arrowhead moves.
     const track = (): void => {
       retargetArrow(ctx.arrow!, plane.c2p(0, 0), dotEnd());
-      ctx.vectorLabel!.nextTo(ctx.dot!, UL, 0.12);
+      ctx.vectorLabel!.moveTo([
+        ctx.dot!.position.x + VECTOR_LABEL_OFFSET_X,
+        ctx.dot!.position.y + VECTOR_LABEL_OFFSET_Y,
+        0,
+      ]);
     };
 
     ctx.scene.add(ctx.dot, ctx.arrow, ctx.vectorLabel);
@@ -149,9 +162,11 @@ const createDragVector = (container: HTMLElement): SceneApi => {
   };
 
   const teardown = (): void => {
+    epoch.supersede(); // supersede any in-flight async build before nulling ctx
     ctx.dragger?.dispose();
     ctx.scene?.dispose();
     ctx.scene = ctx.dragger = ctx.plane = ctx.dot = ctx.arrow = ctx.vectorLabel = null;
+    ctx.vectorVisible = true;
     container.replaceChildren();
   };
 
@@ -168,13 +183,20 @@ const createDragVector = (container: HTMLElement): SceneApi => {
 
     const [gx, gy] = plane.pointToCoords(dotEnd());
     const ok = withinMargin({ x: gx, y: gy }, { x: CORRECT[0], y: CORRECT[1] }, MARGIN);
-    const col = ok ? PALETTE.correct : PALETTE.wrong;
 
     // Stop interaction and lock the vector in place.
     ctx.dragger?.disable();
 
-    dot.setColor(col);
-    arrow.setColor(col);
+    // On a correct answer the user's vector is consumed: remove their dot + arrow so
+    // only the green answer arrow and dashed guides remain (faithful to the reference).
+    // On a wrong answer it stays where they dropped it, recolored red.
+    if (ok) {
+      ctx.vectorVisible = false;
+      ctx.scene!.remove(dot, arrow);
+    } else {
+      dot.setColor(PALETTE.wrong);
+      arrow.setColor(PALETTE.wrong);
+    }
 
     // The correct-vector overlay + green dashed component guides.
     const cEnd = plane.c2p(CORRECT[0], CORRECT[1]);
@@ -214,7 +236,6 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     vectorLabel.setColor(PALETTE.correct);
     vectorLabel.moveTo([cEnd[0] - LABEL_OFFSET_X, cEnd[1] + LABEL_OFFSET_Y, 0]);
 
-    if (ok) dot.moveTo(cEnd);
     ctx.scene!.render();
 
     return {
@@ -259,12 +280,12 @@ const createDragVector = (container: HTMLElement): SceneApi => {
         const p = ctx.plane!;
         if (!s) return null;
         const [wx, wy] = p.c2p(gx, gy);
-        return toScreenCoords(s, wx, wy);
+        return sceneWorldToScreen(s, wx, wy);
       },
       worldToScreen: (wx: number, wy: number) => {
         const s = ctx.scene;
         if (!s) return null;
-        return toScreenCoords(s, wx, wy);
+        return sceneWorldToScreen(s, wx, wy);
       },
       dotPosition: () => (ctx.dot ? { x: ctx.dot.position.x, y: ctx.dot.position.y } : null),
       arrowTip: () => {
@@ -278,10 +299,25 @@ const createDragVector = (container: HTMLElement): SceneApi => {
         const c = ctx.vectorLabel?.getCenter();
         return c ? { x: c[0], y: c[1] } : null;
       },
+      layoutInfo: () => {
+        // Measurement aid: label box (world units) + visible dot radius so tests can
+        // assert the floating label clears the dot. World units (grid ≈ frame/8).
+        const l = ctx.vectorLabel;
+        const d = ctx.dot;
+        if (!l || !d) return null;
+        const c = l.getCenter();
+        return {
+          labelCenter: { x: c[0], y: c[1] },
+          labelHalfW: l.getWidth() / 2,
+          labelHalfH: l.getHeight() / 2,
+          dotRadius: d.getRadius(),
+        };
+      },
       correctVectorEnd: () => {
         const p = ctx.plane;
         return p ? p.c2p(CORRECT[0], CORRECT[1]) : null;
       },
+      vectorVisible: () => ctx.vectorVisible,
     };
   }
 

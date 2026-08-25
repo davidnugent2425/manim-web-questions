@@ -1,5 +1,9 @@
 // Camera-aware world↔screen coordinate mapping for maloyan/manim-web scenes,
 // isolated as PURE functions so the math is unit-testable without a WebGL canvas.
+// The Scene adapter (`sceneWorldToScreen`) is a thin, type-only bridge back into a
+// live scene (exercised via e2e, not unit tests).
+
+import type { Scene } from 'manim-web';
 
 export interface CameraFrame {
   /** Camera's visible WORLD width (scene.camera.frameWidth). */
@@ -43,4 +47,19 @@ export const screenToWorld = (screen: Point2, frame: CameraFrame, rect: Rect): P
     x: ndcX * (frame.frameWidth / 2),
     y: ndcY * (frame.frameHeight / 2),
   };
+};
+
+/**
+ * Map a world point to page-pixel screen coordinates, reading the camera frame and
+ * canvas rect off a live scene. Reuses the pure `worldToScreen` camera math. Returns
+ * null when the scene has no attached canvas (e.g. before it has mounted).
+ */
+export const sceneWorldToScreen = (scene: Scene, wx: number, wy: number): Point2 | null => {
+  const canvas = scene.getCanvas();
+  if (!canvas) return null;
+  return worldToScreen(
+    { x: wx, y: wy },
+    { frameWidth: scene.camera.frameWidth, frameHeight: scene.camera.frameHeight },
+    canvas.getBoundingClientRect(),
+  );
 };

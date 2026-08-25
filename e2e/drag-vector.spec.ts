@@ -26,6 +26,16 @@ test.describe('drag-vector', () => {
     const [gx, gy] = (await h.readGrid(page))!;
     expect(gx).toBeCloseTo(-1, 5);
     expect(gy).toBeCloseTo(1, 5);
+
+    // Floating label must clear the visible dot (it overlaps at the legacy offset — we
+    // enforce a positive gap on both axes in world units). Only the visible dot counts,
+    // not its invisible drag-forgiveness hit circle.
+    const li = (await h.labelLayout(page))!;
+    const d = (await h.dotPosition(page))!;
+    const gapY = li.labelCenter.y - li.labelHalfH - (d.y + li.dotRadius); // labelBottom - dotTop
+    const gapX = d.x - li.dotRadius - (li.labelCenter.x + li.labelHalfW); // dotLeft - labelRight
+    expect(gapY).toBeGreaterThan(0.05);
+    expect(gapX).toBeGreaterThan(0.05);
   });
 
   test('(B) free drag -> arrow tracks -> snap on release', async ({ page }) => {
@@ -71,11 +81,9 @@ test.describe('drag-vector', () => {
     await expect(page.locator('[data-test="verdict"]')).toContainText('Correct');
     // check button disabled once graded
     await expect(page.locator('[data-test="check"]')).toBeDisabled();
-    // dot sits on the target vector
-    const dot = (await h.dotPosition(page))!;
-    const cEnd = (await h.correctVectorEnd(page))!;
-    expect(dot.x).toBeCloseTo(cEnd[0], 4);
-    expect(dot.y).toBeCloseTo(cEnd[1], 4);
+    // The user's dot + arrow are consumed on a correct answer (faithful to the reference):
+    // only the green answer arrow and dashed guides remain.
+    expect(await h.vectorVisible(page)).toBe(false);
   });
 
   test('(D) wrong answer -> red dot, green overlay, label migrates to correct arrow', async ({

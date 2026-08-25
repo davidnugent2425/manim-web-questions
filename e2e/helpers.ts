@@ -22,6 +22,13 @@ export interface DragVectorHook {
   labelColor(): string | null;
   labelCenter(): Pt | null;
   correctVectorEnd(): [number, number, number] | null;
+  /** drag-vector only: label box + visible dot radius (world units) for non-overlap checks. */
+  layoutInfo?(): {
+    labelCenter: Pt;
+    labelHalfW: number;
+    labelHalfH: number;
+    dotRadius: number;
+  } | null;
 }
 
 /** Wait for the scene to mount and its LaTeX label to finish rendering. */
@@ -101,12 +108,75 @@ export const labelCenter = (page: Page) =>
     return t.labelCenter();
   });
 
+/** drag-vector only: label box (center + half-extents) and visible dot radius, world units. */
+export const labelLayout = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: DragVectorHook }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.layoutInfo?.() ?? null;
+  });
+
 export const correctVectorEnd = (page: Page) =>
   page.evaluate(() => {
     const t = (window as unknown as { __test?: DragVectorHook }).__test;
     if (!t) throw new Error('missing __test');
     return t.correctVectorEnd();
   });
+
+/** Whether the user's answer vector is still visible (false after a correct answer). */
+export const vectorVisible = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { vectorVisible?: () => boolean } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.vectorVisible?.() ?? true;
+  });
+
+/** Whether the user's sum vector is still visible (false after a correct answer). */
+export const sumVisible = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { sumVisible?: () => boolean } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.sumVisible?.() ?? true;
+  });
+
+// --- add-vectors-specific probes (share the drag-vector hook shape + extras) ---
+
+export interface InputVectorProbe {
+  v: [number, number];
+  w: [number, number];
+}
+
+export const inputGridVectors = (page: Page) =>
+  page.evaluate(() => {
+    const t = (
+      window as unknown as { __test?: { inputGridVectors?: () => InputVectorProbe | null } }
+    ).__test;
+    if (!t) throw new Error('missing __test');
+    return t.inputGridVectors?.() ?? null;
+  });
+
+export const inputVectorColors = (page: Page) =>
+  page.evaluate(() => {
+    const t = (
+      window as unknown as {
+        __test?: { inputVectorColors?: () => { v: string; w: string } | null };
+      }
+    ).__test;
+    if (!t) throw new Error('missing __test');
+    return t.inputVectorColors?.() ?? null;
+  });
+
+export const hintArrowCount = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { hintArrowCount?: () => number } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.hintArrowCount?.() ?? 0;
+  });
+
+/** Select a question in the shell picker; question id must be present in the catalog. */
+export const pickQuestion = async (page: Page, id: string): Promise<void> => {
+  await page.selectOption('[data-test="question-picker"]', id);
+};
 
 /** Move the pointer in `steps` increments from `from` to `to` (mouse held via caller). */
 export const stepDrag = (page: Page, from: Pt, to: Pt, steps: number): Promise<void> => {

@@ -1,9 +1,11 @@
 // Faithful 3blue1brown / Manim palette and sizing constants.
 //
-// maloyan/manim-web already provides mathlib consts for GREEN (#83C167) and
-// RED (#FC6255) — manim's GREEN_C / RED_C — so this file only pins the "blue-ish"
-// family and derived sizes that are easy to get subtly wrong. Values are the manim
-// palette constants, tuned for visual parity in this renderer.
+// maloyan/manim-web already provides mathlib consts for GREEN (#83C167), RED
+// (#FC6255), YELLOW (#FFFF00) and PURPLE (#9A72AC) — manim's GREEN_C / RED_C /
+// YELLOW_C / PURPLE_C — so this file only pins the "blue-ish" family and derived
+// sizes that are easy to get subtly wrong. Values are the manim palette constants,
+// tuned for visual parity in this renderer.
+import { PURPLE, YELLOW } from 'manim-web';
 
 export const PALETTE = {
   /** Manim BLUE_C — the interactive vector (dot / arrow / vector label). */
@@ -18,6 +20,10 @@ export const PALETTE = {
   correct: '#83C167',
   /** Manim RED_C — a wrong answer. */
   wrong: '#FC6255',
+  /** Manim YELLOW_C — an input vector (e.g. v̂ in vector addition). */
+  yellow: YELLOW,
+  /** Manim PURPLE_C — an input vector (e.g. ŵ in vector addition). */
+  purple: PURPLE,
 } as const;
 
 /** MathTex font sizes. maloyan default ≈48pt; the source scene scaled to 1.3×/1.8×
