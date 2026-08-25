@@ -1,1 +1,26 @@
-.scratch
+# Dependencies
+node_modules/
+
+# pnpm content-addressable store (created in-repo with a local store)
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+
+# Local env / editor cruft
+*.local
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Transient agent planning artifacts — local only, never committed
+.scratch/

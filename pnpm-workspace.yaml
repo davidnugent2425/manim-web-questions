@@ -1,0 +1,34 @@
+# pnpm workspace + supply-chain policies
+#
+# Workspaces come later if the shared kit needs to publish independently; declaring
+# the settings here also makes the repo workspace-ready. Only the root package exists
+# for now.
+packages:
+  - .
+
+# Minimum age (in minutes) a dependency version must have been published before pnpm
+# is allowed to install it. 10080 min = 7 days. (pnpm 11's built-in floor is 1440 min
+# = 1 day; we raise it explicitly.) Guards against newly-published / tampered versions.
+minimumReleaseAge: 10080
+
+# Defense-in-depth: refuse to install a version whose trust evidence is a downgrade
+# versus an earlier-published version (guards against package take-over).
+trustPolicy: no-downgrade
+
+# manim-web 0.3.24 depends on `typia ^12.1.1`, whose semver max is 12.2.0. That is a
+# manually-published LEGACY-tagged backport of the end-of-life typia 12 line: samchon's
+# CI publishes via npm trusted publishing (OIDC + provenance attestation), but that
+# workflow only emits `latest`/`rc`/`next` dist-tags, never `legacy` — so legacy cuts
+# are published by hand and carry no provenance attestation. pnpm would therefore read
+# 12.2.0 as a trust *downgrade* versus the earlier attested 12.1.1 and refuse it.
+# Instead of exempting that from the policy, pin the whole typia family down to the
+# last provenance-attested 12.x (12.1.1), so the resolved tree passes `no-downgrade`
+# with no carve-out. typia 12 is EOL; a future manim-web bump onto an attested 13/14
+# line lets us drop this override. (12.1.1 and 12.2.0 both audit with no known
+# vulnerabilities; 12.1.1 is older, so only the EOL-12 backport delta is lost.)
+overrides:
+  typia: 12.1.1
+  '@typia/core': 12.1.1
+  '@typia/interface': 12.1.1
+  '@typia/transform': 12.1.1
+  '@typia/utils': 12.1.1
