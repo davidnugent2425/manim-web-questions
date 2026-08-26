@@ -1,30 +1,29 @@
 // AddVectors — "drag the blue sum vector to the correct position". Two fixed input
 // vectors v̂ and ŵ are drawn; the user places the sum dot where v̂+ŵ lands. Composed
-// ENTIRELY from the shared kit: scene-local logic is limited to per-question
-// parameters (the two inputs, the target, layout) and the mount lifecycle; every
-// reusable behaviour (plane, labels, snapping, arrow-follower, grading, state) lives
-// in src/lib/.
+// ENTIRELY from the shared kit: scene-local logic is limited to per-question parameters
+// (the two inputs, the target, layout) and the mount lifecycle supplied to the shared
+// scene factory; every reusable behaviour (plane, labels, snapping, arrow-follower,
+// grading, state) lives in src/lib/.
 import {
   Arrow,
   Dot,
   MathTex,
-  NumberPlane,
-  Scene,
   makeDraggable,
   type Draggable,
+  type NumberPlane,
+  type Scene,
   type Vector3Tuple,
 } from 'manim-web';
 import { ARROW, FONT, PALETTE } from '@/lib/theme';
-import { createAxisLabels, createNumberPlane, integerRange } from '@/lib/plane';
 import { addGrabForgiveness } from '@/lib/grab';
 import { createArrow, retargetArrow } from '@/lib/arrow';
 import { renderMathTex } from '@/lib/mathtex';
 import { snapPoint } from '@/lib/snapping';
-import { sceneWorldToScreen } from '@/lib/coords';
-import { createBuildEpoch } from '@/lib/epoch';
 import { withinMargin } from '@/lib/grade';
-import { defineQuestion, type GradeResult, type SceneApi, type SceneState } from '@/lib/question';
-import { createStateMachine } from '@/lib/state';
+import { defineQuestion, type GradeResult } from '@/lib/question';
+import { createInteractiveScene, type SceneCtx } from '@/lib/interactive-scene';
+import { colorOf, vectorProbes } from '@/lib/vector-probes';
+import { createVectorPlaneScene } from '@/lib/plane-scene';
 
 // --- Per-question parameters (mirror the original scene) ---
 const V: [number, number] = [3, 1]; // v̂, yellow
@@ -40,9 +39,6 @@ const DRAG_FORGIVENESS = 0.5; // grab within 0.5 world units of the dot
 const HINT_OPACITY = 0.3; // faded parallelogram guides (a 70%-transparent fill)
 const LABEL_DOWN_BUFF = 0.5; // sum label sits 0.5 world below the correct tip on grade
 const SUM_LABEL_UP = 0.6; // world-units the sum label's center floats above the dot center
-const SCENE_WIDTH = 700; // manim-web canvas size (px)
-const SCENE_HEIGHT = 440;
-const FRAME_HEIGHT = 8; // camera frame in world units; width follows the canvas aspect
 const LATEX_V = '\\hat{v}';
 const LATEX_W = '\\hat{w}';
 const LATEX_SUM = '\\hat{v} + \\hat{w}';
@@ -53,7 +49,7 @@ const W_LABEL_OFFSET: [number, number] = [-0.9, -0.1];
 /** Plus one: a wrong answer recolours the user's sum (RED_C), as in the reference. */
 const WRONG_FEEDBACK = ['Not quite.', 'The green arrow shows v̂ + ŵ.'];
 
-interface AddVectorsCtx {
+interface AddVectorsCtx extends SceneCtx {
   scene: Scene | null;
   dragger: Draggable | null;
   plane: NumberPlane | null;
@@ -67,13 +63,13 @@ interface AddVectorsCtx {
   sumVisible: boolean;
 }
 
-const createAddVectors = (container: HTMLElement): SceneApi => {
-  // Instance-scoped build token: an async build() interrupted by reset()/dispose()/a
-  // shell switch must stop mutating instead of dereferencing the now-null scene after
-  // an awaited render. Per-mount so two live mounts never supersede each other.
-  const epoch = createBuildEpoch();
-  const state = createStateMachine<SceneState>({ kind: 'idle' });
-  const ctx: AddVectorsCtx = {
+const sumEnd = (ctx: AddVectorsCtx): Vector3Tuple => {
+  const p = ctx.sumDot?.position;
+  return p ? [p.x, p.y, 0] : [0, 0, 0];
+};
+
+const createAddVectors = createInteractiveScene<AddVectorsCtx>({
+  createCtx: () => ({
     scene: null,
     dragger: null,
     plane: null,
@@ -84,39 +80,18 @@ const createAddVectors = (container: HTMLElement): SceneApi => {
     wArrow: null,
     hintCount: 0,
     sumVisible: true,
-  };
+  }),
 
-  const sumEnd = (): Vector3Tuple => {
-    const p = ctx.sumDot?.position;
-    return p ? [p.x, p.y, 0] : [0, 0, 0];
-  };
-
-  // Rebuild the scene from scratch into the same container. Kept as a fresh build so
-  // reset() yields an un-graded, fully interactive scene WITHOUT reloading the page.
-  const build = async (): Promise<void> => {
+  build: async (ctx, container, epoch) => {
     const token = epoch.begin();
-    ctx.scene = new Scene(container, {
-      width: SCENE_WIDTH,
-      height: SCENE_HEIGHT,
-      backgroundColor: '#000000',
-    });
-    ctx.scene.camera.frameHeight = FRAME_HEIGHT;
-    ctx.scene.camera.frameWidth = FRAME_HEIGHT * (SCENE_WIDTH / SCENE_HEIGHT);
-    const plane = createNumberPlane({
-      xRange: [-6, 6, 1],
-      yRange: [-3.5, 3.5, 1],
-      xLength: 13,
-      yLength: 8.4,
-    });
+    const setup = await createVectorPlaneScene(container, epoch, token);
+    if (!setup) return; // superseded by a newer reset/dispose/switch
+    const { scene, plane, origin } = setup;
+    ctx.scene = scene;
     ctx.plane = plane;
-
-    const axisLabels = await createAxisLabels(plane, integerRange(-6, 6), integerRange(-3, 3));
-    if (!epoch.isCurrent(token)) return; // superseded by a newer reset/dispose/switch
-    ctx.scene.add(plane, ...axisLabels);
 
     // The two fixed input vectors from the origin (drawn before the interactive sum so
     // the user's answer stays on top).
-    const origin = plane.c2p(0, 0);
     ctx.vArrow = createArrow(origin, plane.c2p(V[0], V[1]), ARROW, PALETTE.yellow);
     ctx.wArrow = createArrow(origin, plane.c2p(W[0], W[1]), ARROW, PALETTE.purple);
 
@@ -148,7 +123,7 @@ const createAddVectors = (container: HTMLElement): SceneApi => {
     });
     addGrabForgiveness(ctx.sumDot, dotRadius, DRAG_FORGIVENESS);
 
-    ctx.sumArrow = createArrow(origin, sumEnd());
+    ctx.sumArrow = createArrow(origin, sumEnd(ctx));
     ctx.sumLabel = await renderMathTex({
       latex: LATEX_SUM,
       color: PALETTE.vector,
@@ -164,52 +139,38 @@ const createAddVectors = (container: HTMLElement): SceneApi => {
     // No implicit render loop in a static scene: rebuild the arrow + label to track the
     // dot inside onDrag/onDragEnd. putStartAndEndOn (NOT become) so the arrowhead moves.
     const track = (): void => {
-      retargetArrow(ctx.sumArrow!, origin, sumEnd());
+      retargetArrow(ctx.sumArrow!, origin, sumEnd(ctx));
       ctx.sumLabel!.moveTo([ctx.sumDot!.position.x, ctx.sumDot!.position.y + SUM_LABEL_UP, 0]);
     };
 
-    ctx.scene.add(ctx.vArrow, vLabel, ctx.wArrow, wLabel, ctx.sumDot, ctx.sumArrow, ctx.sumLabel);
-    ctx.scene.render();
+    scene.add(ctx.vArrow, vLabel, ctx.wArrow, wLabel, ctx.sumDot, ctx.sumArrow, ctx.sumLabel);
+    scene.render();
 
-    ctx.dragger = makeDraggable(ctx.sumDot, ctx.scene, {
+    ctx.dragger = makeDraggable(ctx.sumDot, scene, {
       constrainX: [-RANGE, RANGE],
       constrainY: [-RANGE, RANGE],
       onDrag: (): void => {
         track();
       },
       onDragEnd: (): void => {
-        const [gx, gy] = plane.pointToCoords(sumEnd());
+        const [gx, gy] = plane.pointToCoords(sumEnd(ctx));
         const [sx, sy] = snapPoint(gx, gy, { grid: GRID, range: RANGE });
         ctx.sumDot!.moveTo(plane.c2p(sx, sy));
         track();
-        ctx.scene!.render();
+        scene.render();
       },
     });
-  };
+  },
 
-  const teardown = (): void => {
-    epoch.supersede(); // supersede any in-flight async build before nulling ctx
-    ctx.dragger?.dispose();
-    ctx.scene?.dispose();
-    ctx.scene = ctx.dragger = ctx.plane = ctx.sumDot = ctx.sumArrow = ctx.sumLabel = null;
-    ctx.vArrow = ctx.wArrow = null;
-    ctx.hintCount = 0;
-    ctx.sumVisible = true;
-    container.replaceChildren();
-  };
-
-  const grade = (): GradeResult => {
+  grade: (ctx): GradeResult => {
     if (!ctx.scene || !ctx.plane || !ctx.sumDot || !ctx.sumArrow || !ctx.sumLabel) {
       // Scene still building (async, e.g. the instant after reset/mount) — fail safe
       // instead of dereferencing a not-yet-built draggable.
       return { ok: false, feedback: ['Loading — check again in a moment.'] };
     }
-    const plane = ctx.plane;
-    const sumDot = ctx.sumDot;
-    const sumArrow = ctx.sumArrow;
-    const sumLabel = ctx.sumLabel;
+    const { plane, sumDot, sumArrow, sumLabel } = ctx;
 
-    const [gx, gy] = plane.pointToCoords(sumEnd());
+    const [gx, gy] = plane.pointToCoords(sumEnd(ctx));
     const ok = withinMargin({ x: gx, y: gy }, { x: CORRECT[0], y: CORRECT[1] }, MARGIN);
 
     // Stop interaction and lock the sum vector in place.
@@ -252,104 +213,57 @@ const createAddVectors = (container: HTMLElement): SceneApi => {
       correct: [...CORRECT],
       feedback: ok ? ['Correct!'] : WRONG_FEEDBACK,
     };
-  };
+  },
 
-  const api: SceneApi = {
-    checkAnswer: (): GradeResult => {
-      const result = grade();
-      state.setState({ kind: 'graded', result });
-      return result;
-    },
-    reset: (): void => {
-      teardown();
-      state.setState({ kind: 'idle' });
-      void build();
-    },
-    dispose: (): void => {
-      teardown();
-    },
-    getState: state.getState,
-    onState: state.onState,
-  };
+  teardown: (ctx) => {
+    ctx.plane = null;
+    ctx.sumDot = ctx.sumArrow = ctx.sumLabel = null;
+    ctx.vArrow = ctx.wArrow = null;
+    ctx.hintCount = 0;
+    ctx.sumVisible = true;
+  },
 
-  // Dev/test hook for browser e2e — stripped from production builds (import.meta.env.DEV).
-  if (import.meta.env.DEV) {
-    const w = window as unknown as Record<string, unknown>;
-    const colorOf = (m: unknown): unknown => {
-      const o = m as { getColor?: () => unknown; _color?: unknown };
-      if (typeof o.getColor === 'function') return o.getColor();
-      return o._color;
-    };
-    w.__test = {
-      question: 'add-vectors',
-      readGrid: () =>
-        ctx.plane
-          ? ctx.plane.pointToCoords([ctx.sumDot!.position.x, ctx.sumDot!.position.y, 0])
-          : null,
-      gridToScreen: (gx: number, gy: number) => {
-        const s = ctx.scene;
-        const p = ctx.plane!;
-        if (!s) return null;
-        const [wx, wy] = p.c2p(gx, gy);
-        return sceneWorldToScreen(s, wx, wy);
-      },
-      worldToScreen: (wx: number, wy: number) => {
-        const s = ctx.scene;
-        if (!s) return null;
-        return sceneWorldToScreen(s, wx, wy);
-      },
-      dotPosition: () =>
-        ctx.sumDot ? { x: ctx.sumDot.position.x, y: ctx.sumDot.position.y } : null,
-      arrowTip: () => {
-        const end = ctx.sumArrow?.getEnd();
-        return end ? { x: end[0], y: end[1] } : null;
-      },
-      labelGlyphs: () => ctx.sumLabel?.children.length,
-      dotColor: () => (ctx.sumDot ? String(colorOf(ctx.sumDot)) : null),
-      labelColor: () => (ctx.sumLabel ? String(colorOf(ctx.sumLabel)) : null),
-      labelCenter: () => {
-        const c = ctx.sumLabel?.getCenter();
-        return c ? { x: c[0], y: c[1] } : null;
-      },
-      correctVectorEnd: () => {
-        const p = ctx.plane;
-        return p ? p.c2p(CORRECT[0], CORRECT[1]) : null;
-      },
-      sumVisible: () => ctx.sumVisible,
-      // add-vectors-specific probes.
-      inputVectorEnds: () =>
-        ctx.vArrow && ctx.wArrow
-          ? {
-              v: { x: ctx.vArrow.getEnd()[0], y: ctx.vArrow.getEnd()[1] },
-              w: { x: ctx.wArrow.getEnd()[0], y: ctx.wArrow.getEnd()[1] },
-            }
-          : null,
-      inputGridVectors: () =>
-        ctx.vArrow && ctx.wArrow && ctx.plane
-          ? ({
-              v: ctx.plane.pointToCoords([...ctx.vArrow.getEnd()]),
-              w: ctx.plane.pointToCoords([...ctx.wArrow.getEnd()]),
-            } as { v: [number, number]; w: [number, number] })
-          : null,
-      inputVectorColors: () =>
-        ctx.vArrow && ctx.wArrow
-          ? {
-              v: String(colorOf(ctx.vArrow)),
-              w: String(colorOf(ctx.wArrow)),
-            }
-          : null,
-      hintArrowCount: () => ctx.hintCount,
-    };
-  }
-
-  void build();
-  return api;
-};
+  devHook: (ctx) => ({
+    question: 'add-vectors',
+    ...vectorProbes(() => ({
+      plane: ctx.plane,
+      scene: ctx.scene,
+      dot: ctx.sumDot,
+      arrow: ctx.sumArrow,
+      label: ctx.sumLabel,
+      correctEnd: () => (ctx.plane ? ctx.plane.c2p(CORRECT[0], CORRECT[1]) : null),
+    })),
+    sumVisible: () => ctx.sumVisible,
+    // add-vectors-specific probes.
+    inputVectorEnds: () =>
+      ctx.vArrow && ctx.wArrow
+        ? {
+            v: { x: ctx.vArrow.getEnd()[0], y: ctx.vArrow.getEnd()[1] },
+            w: { x: ctx.wArrow.getEnd()[0], y: ctx.wArrow.getEnd()[1] },
+          }
+        : null,
+    inputGridVectors: () =>
+      ctx.vArrow && ctx.wArrow && ctx.plane
+        ? ({
+            v: ctx.plane.pointToCoords([...ctx.vArrow.getEnd()]),
+            w: ctx.plane.pointToCoords([...ctx.wArrow.getEnd()]),
+          } as { v: [number, number]; w: [number, number] })
+        : null,
+    inputVectorColors: () =>
+      ctx.vArrow && ctx.wArrow
+        ? {
+            v: String(colorOf(ctx.vArrow)),
+            w: String(colorOf(ctx.wArrow)),
+          }
+        : null,
+    hintArrowCount: () => ctx.hintCount,
+  }),
+});
 
 /** The AddVectors question, addressable by the shell/catalog. */
 export const addVectors = defineQuestion({
   type: 'interactive',
-  id: 'linear-algebra/chapter-1/add-vectors',
+  id: 'linear-algebra/lesson-1/add-vectors',
   title: 'Drag the sum vector to the correct position',
   // Prose content the host renders (markdown; the explanation is a typed video).
   prompt: 'Drag the blue sum vector to the correct position',

@@ -1,4 +1,4 @@
-// MatchingQuestion — the chapter-1 "three characters" item. Pure data: the host renders
+// MatchingQuestion — the lesson-1 "three characters" item. Pure data: the host renders
 // the pairing widget and grades all-or-nothing against `matchPairs`. No renderer lives
 // here (interactivity is the only thing a question module carries, and only when custom).
 import { defineQuestion } from '@/lib/question';
@@ -16,7 +16,7 @@ const matchPairs = [
 /** The `MatchingQuestion`, addressable by the shell/catalog. */
 export const matching = defineQuestion({
   type: 'matching',
-  id: 'linear-algebra/chapter-1/matching',
+  id: 'linear-algebra/lesson-1/matching',
   title: 'How different fields view vectors',
   prompt:
     'To illustrate multiple ways of thinking about vectors, the video introduces three hypothetical characters. Match the characters with the ways of thinking about vectors.',

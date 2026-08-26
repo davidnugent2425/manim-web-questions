@@ -13,7 +13,7 @@ const GRID = 0.5;
 
 test.describe('drag-vector', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await h.openSingleQuestion(page);
     await h.waitScene(page);
   });
 
@@ -120,8 +120,10 @@ test.describe('drag-vector', () => {
     const moved = (await h.readGrid(page))!;
     expect(Math.abs(moved[0] - -2.5)).toBeLessThan(1e-6); // dragged away
 
-    // 0.8 world right: beyond the hit radius (~0.68) — must NOT start a drag.
-    await page.reload();
+    // 0.8 world right: beyond the hit radius (~0.68) — must NOT start a drag. Reset to a
+    // fresh, un-graded scene via the dev Reset button (page.reload() would leave the
+    // browser — the single-question view is in-memory shell state, not a URL route).
+    await page.locator('[data-test="reset"]').click();
     await h.waitScene(page);
     const dotStart2 = (await h.dotPosition(page))!;
     const far = (await h.worldToScreen(page, dotStart2.x + 0.8, dotStart2.y))!;

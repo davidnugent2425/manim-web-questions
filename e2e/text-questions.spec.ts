@@ -1,4 +1,4 @@
-// Headless-browser suite for the shell's data-rendered text questions: the chapter-1
+// Headless-browser suite for the shell's data-rendered text questions: the lesson-1
 // multiple-choice ("vector addition") and matching ("three characters") items. Proves,
 // against the real dev build, that the shell hosts text questions interchangeably with
 // interactives and grades them against their content data:
@@ -9,21 +9,21 @@
 //   (M-A)    the matching question renders its pairs; completing all + Check => ok
 //   (M-B)    an incomplete/incorrect matching + Check => bad, all-or-nothing
 //   (M-C)    Reset clears the pairings + verdict
-//   (PICK)   the picker lists all four chapter-1 questions (interactive + text)
+//   (PICK)   the picker lists all four lesson-1 questions (interactive + text)
 //   (NAV)    switching text -> interactive re-mounts the canvas (regression: a v-if'd
 //            canvas host is removed on a text question, so the interactive must remount
 //            on the way back)
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
-const MCQ_ID = 'linear-algebra/chapter-1/vector-addition';
-const MATCH_ID = 'linear-algebra/chapter-1/matching';
-const DRAG_ID = 'linear-algebra/chapter-1/drag-vector';
-const ADD_ID = 'linear-algebra/chapter-1/add-vectors';
+const MCQ_ID = 'linear-algebra/lesson-1/vector-addition';
+const MATCH_ID = 'linear-algebra/lesson-1/matching';
+const DRAG_ID = 'linear-algebra/lesson-1/drag-vector';
+const ADD_ID = 'linear-algebra/lesson-1/add-vectors';
 
 test.describe('shell text questions', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await h.openSingleQuestion(page);
   });
 
   test('(MCQ-A) multiple-choice prompt + options render from data (math in DOM)', async ({
@@ -75,87 +75,128 @@ test.describe('shell text questions', () => {
     await expect(page.locator('[data-test="check"]')).toBeEnabled();
   });
 
+  test('(M-0) matching renders two shuffled tile columns; Check is gated until all are paired', async ({
+    page,
+  }) => {
+    await h.pickQuestion(page, MATCH_ID);
+    // Two columns, each with the three tiles (shuffled — located by text, not position).
+    await expect(page.locator('[data-test="matching-left"] button')).toHaveCount(3);
+    await expect(page.locator('[data-test="matching-right"] button')).toHaveCount(3);
+    await expect(
+      page.locator('[data-test="matching-left"] button', { hasText: 'Physics student' }),
+    ).toBeVisible();
+    // Nothing paired yet => Check is disabled.
+    await expect(page.locator('[data-test="check"]')).toBeDisabled();
+  });
+
   test('(M-A) matching: complete all pairings correctly + Check => all-or-nothing ok', async ({
     page,
   }) => {
     await h.pickQuestion(page, MATCH_ID);
-    await expect(page.locator('[data-test="match-select"]')).toHaveCount(3);
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(0)
-      .selectOption('Arrows in space, defined by length and direction');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(1)
-      .selectOption('Ordered lists of numbers');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(2)
-      .selectOption('Anything that is apt for vector addition and multiplication');
+    await h.pairTiles(page, 'Physics student', 'Arrows in space, defined by length and direction');
+    await h.pairTiles(page, 'Computer science student', 'Ordered lists of numbers');
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
+    await expect(page.locator('[data-test="check"]')).toBeEnabled();
     await page.locator('[data-test="check"]').click();
     await expect(page.locator('[data-test="verdict"]')).toContainText('Correct');
     await expect(page.locator('[data-test="check"]')).toBeDisabled();
+    // Grading locks the tiles as well as the Check (the widget disables all of them).
+    await expect(page.locator('[data-test="matching-left"] button').first()).toBeDisabled();
+  });
+
+  test('(M-E) matched tiles use a neutral blue accent, not green (no correctness implication)', async ({
+    page,
+  }) => {
+    await h.pickQuestion(page, MATCH_ID);
+    // Pairing a left + right turns both into the "matched" (committed) style. It must be the
+    // blue accent — green would imply the pairing is correct before it's even graded.
+    await h.pairTiles(page, 'Physics student', 'Arrows in space, defined by length and direction');
+    await expect(
+      page.locator('[data-test="matching-left"] button', { hasText: 'Physics student' }),
+    ).toHaveCSS('background-color', 'rgb(36, 87, 255)');
+    await expect(
+      page.locator('[data-test="matching-right"] button', {
+        hasText: 'Arrows in space, defined by length and direction',
+      }),
+    ).toHaveCSS('background-color', 'rgb(36, 87, 255)');
   });
 
   test('(M-B) matching: any wrong pairing => bad all-or-nothing verdict', async ({ page }) => {
     await h.pickQuestion(page, MATCH_ID);
-    // Deliberately one wrong pairing.
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(0)
-      .selectOption('Ordered lists of numbers');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(1)
-      .selectOption('Arrows in space, defined by length and direction');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(2)
-      .selectOption('Anything that is apt for vector addition and multiplication');
+    // Deliberately one wrong pairing (Physics student -> Ordered lists).
+    await h.pairTiles(page, 'Physics student', 'Ordered lists of numbers');
+    await h.pairTiles(
+      page,
+      'Computer science student',
+      'Arrows in space, defined by length and direction',
+    );
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
     await page.locator('[data-test="check"]').click();
     await expect(page.locator('[data-test="verdict"]')).toContainText('Not quite');
     await expect(page.locator('[data-test="check"]')).toBeDisabled();
   });
 
-  test('(M-C) matching Reset clears pairings + verdict', async ({ page }) => {
+  test('(M-D) clicking an already-matched left tile again un-pairs it before grading', async ({
+    page,
+  }) => {
     await h.pickQuestion(page, MATCH_ID);
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(0)
-      .selectOption('Arrows in space, defined by length and direction');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(1)
-      .selectOption('Ordered lists of numbers');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(2)
-      .selectOption('Anything that is apt for vector addition and multiplication');
-    await page.locator('[data-test="check"]').click();
+    await h.pairTiles(page, 'Physics student', 'Arrows in space, defined by length and direction');
+    await h.pairTiles(page, 'Computer science student', 'Ordered lists of numbers');
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
+    await expect(page.locator('[data-test="check"]')).toBeEnabled();
+
+    // Click the paired left tile for the Mathematician: it un-pairs and re-selects it.
+    await page.locator('[data-test="matching-left"] button', { hasText: 'Mathematician' }).click();
     await expect(page.locator('[data-test="check"]')).toBeDisabled();
-    await page.locator('[data-test="reset"]').click();
-    // Un-graded and unanswered again: verdict clears and Check is disabled until the
-    // pairings are refilled.
-    await expect(page.locator('[data-test="verdict"]')).toHaveText('');
-    await expect(page.locator('[data-test="check"]')).toBeDisabled();
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(0)
-      .selectOption('Arrows in space, defined by length and direction');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(1)
-      .selectOption('Ordered lists of numbers');
-    await page
-      .locator('[data-test="match-select"]')
-      .nth(2)
-      .selectOption('Anything that is apt for vector addition and multiplication');
+
+    // Re-pair it: Check is enabled again.
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
     await expect(page.locator('[data-test="check"]')).toBeEnabled();
   });
 
-  test('(PICK) picker lists all four chapter-1 questions (interactive + text)', async ({
-    page,
-  }) => {
+  test('(M-C) matching Reset clears pairings + verdict', async ({ page }) => {
+    await h.pickQuestion(page, MATCH_ID);
+    await h.pairTiles(page, 'Physics student', 'Arrows in space, defined by length and direction');
+    await h.pairTiles(page, 'Computer science student', 'Ordered lists of numbers');
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
+    await page.locator('[data-test="check"]').click();
+    await expect(page.locator('[data-test="check"]')).toBeDisabled();
+    await expect(page.locator('[data-test="verdict"]')).toContainText('Correct');
+    await page.locator('[data-test="reset"]').click();
+    // Un-graded and un-paired again: verdict clears, Check disabled until refilled.
+    await expect(page.locator('[data-test="verdict"]')).toHaveText('');
+    await expect(page.locator('[data-test="check"]')).toBeDisabled();
+    await h.pairTiles(page, 'Physics student', 'Arrows in space, defined by length and direction');
+    await h.pairTiles(page, 'Computer science student', 'Ordered lists of numbers');
+    await h.pairTiles(
+      page,
+      'Mathematician',
+      'Anything that is apt for vector addition and multiplication',
+    );
+    await expect(page.locator('[data-test="check"]')).toBeEnabled();
+  });
+
+  test('(PICK) picker lists all four lesson-1 questions (interactive + text)', async ({ page }) => {
     for (const id of [DRAG_ID, ADD_ID, MATCH_ID, MCQ_ID]) {
       await expect(page.locator(`[data-test="question-picker"] option[value="${id}"]`)).toHaveCount(
         1,

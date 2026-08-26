@@ -13,7 +13,7 @@
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
-const SCALED_ID = 'linear-algebra/chapter-1/scaled-vector';
+const SCALED_ID = 'linear-algebra/lesson-1/scaled-vector';
 const V = [2, 1] as const;
 const CORRECT = [-5, -2.5] as const;
 const START = [-1, 2] as const;
@@ -21,7 +21,7 @@ const GRID = 0.5;
 
 test.describe('scaled-vector', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await h.openSingleQuestion(page);
     await h.pickQuestion(page, SCALED_ID);
     await h.waitScene(page);
   });

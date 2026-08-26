@@ -178,6 +178,21 @@ export const pickQuestion = async (page: Page, id: string): Promise<void> => {
   await page.selectOption('[data-test="question-picker"]', id);
 };
 
+/** Click a left matching tile then the right tile to form a pairing (tiles are shuffled, so
+ * locators match by text content, not position). */
+export const pairTiles = async (page: Page, left: string, right: string): Promise<void> => {
+  await page.locator('[data-test="matching-left"] button', { hasText: left }).click();
+  await page.locator('[data-test="matching-right"] button', { hasText: right }).click();
+};
+
+/** Enter the dev single-question browser from the lesson list (`/`). The dev-only
+ * "Browse questions" control is stripped from production builds, so this is the e2e
+ * path into a single, resettable question (the shell's first page is the lesson list). */
+export const openSingleQuestion = async (page: Page): Promise<void> => {
+  await page.goto('/');
+  await page.locator('[data-test="dev-browse"]').click();
+};
+
 /** Move the pointer in `steps` increments from `from` to `to` (mouse held via caller). */
 export const stepDrag = (page: Page, from: Pt, to: Pt, steps: number): Promise<void> => {
   const moves = Array.from({ length: steps }, (_, i) => i + 1);

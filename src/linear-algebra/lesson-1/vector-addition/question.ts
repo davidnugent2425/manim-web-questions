@@ -1,4 +1,4 @@
-// MultipleChoiceQuestion — the chapter-1 vector-addition item. Pure data: the host
+// MultipleChoiceQuestion — the lesson-1 vector-addition item. Pure data: the host
 // renders the options and grades against `options[].isCorrect`. No renderer lives here.
 import { defineQuestion } from '@/lib/question';
 
@@ -10,7 +10,7 @@ const options = [
 /** The `MultipleChoiceQuestion` for vector addition, addressable by the shell/catalog. */
 export const vectorAddition = defineQuestion({
   type: 'multiple-choice',
-  id: 'linear-algebra/chapter-1/vector-addition',
+  id: 'linear-algebra/lesson-1/vector-addition',
   title: 'Adding two vectors',
   prompt:
     'If $\\vec{a} = \\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix}$ and $\\vec{b} = \\begin{bmatrix} 4 \\\\ -1 \\end{bmatrix}$, what is $\\vec{a} + \\vec{b}$?',

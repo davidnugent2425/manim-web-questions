@@ -1,38 +1,23 @@
-// Model test for the type-discriminated QuestionDefinition and the chapter-1 catalog.
+// Model test for the type-discriminated QuestionDefinition and the lesson-1 questions.
 //
 // Seam: the discriminated `QuestionDefinition` union in src/lib/question.ts (counted
 // via typecheck) and the catalog in src/catalog.ts. Every content expectation below is
 // an independent known-good literal transcribed from the source question data — never
 // re-derived from the module under test.
 import { describe, expect, it } from 'vitest';
-import { CATALOG } from '../src/catalog';
+import { LESSONS } from '../src/catalog';
+
+const questions = LESSONS[0].questions;
 import type {
   InteractiveQuestion,
   MatchingQuestion,
   MultipleChoiceQuestion,
 } from '../src/lib/question';
 
-describe('catalog shape', () => {
-  it('contains the five chapter-1 questions', () => {
-    expect(CATALOG).toHaveLength(5);
-    expect(CATALOG.map((q) => q.type)).toEqual([
-      'interactive',
-      'interactive',
-      'matching',
-      'multiple-choice',
-      'interactive',
-    ]);
-  });
-
-  it('keeps drag-vector first (the default page and the backward-compat default)', () => {
-    expect(CATALOG[0].id).toBe('linear-algebra/chapter-1/drag-vector');
-  });
-});
-
 describe('interactive questions', () => {
   it('narrows drag-vector to an interactive with a mount and prose content', () => {
-    const q = CATALOG[0] as InteractiveQuestion;
-    expect(q.id).toBe('linear-algebra/chapter-1/drag-vector');
+    const q = questions[0] as InteractiveQuestion;
+    expect(q.id).toBe('linear-algebra/lesson-1/drag-vector');
     expect(q.type).toBe('interactive');
     expect(typeof q.mount).toBe('function');
     // The prompt is now content data (markdown), sourced from the original question.
@@ -41,7 +26,7 @@ describe('interactive questions', () => {
   });
 
   it('narrows add-vectors to an interactive with prose content', () => {
-    const q = CATALOG[1] as InteractiveQuestion;
+    const q = questions[1] as InteractiveQuestion;
     expect(q.type).toBe('interactive');
     expect(q.prompt).toBe('Drag the blue sum vector to the correct position');
     expect(typeof q.mount).toBe('function');
@@ -54,7 +39,7 @@ describe('interactive questions', () => {
   });
 
   it('narrows scaled-vector to an interactive with prose content', () => {
-    const q = CATALOG[4] as InteractiveQuestion;
+    const q = questions[4] as InteractiveQuestion;
     expect(q.type).toBe('interactive');
     // The prompt carries the -2.5·v maths as data text, with no `###` header marker.
     expect(q.prompt).toBe('Drag the blue vector $-2.5 \\vec{v}$ into the correct position');
@@ -66,11 +51,11 @@ describe('interactive questions', () => {
   });
 });
 
-describe('matching question (chapter-1 characters)', () => {
+describe('matching question (lesson-1 characters)', () => {
   it('is a discriminated matching question with three correct pairs as data', () => {
-    const q = CATALOG[2] as MatchingQuestion;
+    const q = questions[2] as MatchingQuestion;
     expect(q.type).toBe('matching');
-    expect(q.id).toBe('linear-algebra/chapter-1/matching');
+    expect(q.id).toBe('linear-algebra/lesson-1/matching');
     expect(q.matchPairs).toHaveLength(3);
     // `matchPairs` IS the correct pairing (left -> right), read from data.
     expect(q.matchPairs[0]).toEqual({
@@ -89,11 +74,11 @@ describe('matching question (chapter-1 characters)', () => {
   });
 });
 
-describe('multiple-choice question (chapter-1 vector addition)', () => {
+describe('multiple-choice question (lesson-1 vector addition)', () => {
   it('is a discriminated multiple-choice question whose options carry isCorrect', () => {
-    const q = CATALOG[3] as MultipleChoiceQuestion;
+    const q = questions[3] as MultipleChoiceQuestion;
     expect(q.type).toBe('multiple-choice');
-    expect(q.id).toBe('linear-algebra/chapter-1/vector-addition');
+    expect(q.id).toBe('linear-algebra/lesson-1/vector-addition');
     // The prompt mixes prose with LaTeX maths (vec + bmatrix) as data.
     expect(q.prompt).toContain('\\vec{a} = \\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix}');
 

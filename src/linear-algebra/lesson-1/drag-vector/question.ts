@@ -1,31 +1,30 @@
 // DragVector — "drag the blue dot to match its vector label". The scene is composed
-// ENTIRELY from the shared kit: scene-local logic is limited to per-question
-// parameters and the mount lifecycle; every reusable behaviour (plane, labels,
-// snapping, arrow, grading, state) lives in src/lib/.
+// ENTIRELY from the shared kit: scene-local logic is limited to per-question parameters
+// and the mount lifecycle supplied to the shared scene factory; every reusable behaviour
+// (plane, labels, snapping, arrow, grading, state) lives in src/lib/.
 import {
   Arrow,
   DashedLine,
   Dot,
   MathTex,
-  NumberPlane,
-  Scene,
   makeDraggable,
   DOWN,
   LEFT,
   type Draggable,
+  type NumberPlane,
+  type Scene,
   type Vector3Tuple,
 } from 'manim-web';
 import { FONT, PALETTE } from '@/lib/theme';
-import { createAxisLabels, createNumberPlane, integerRange } from '@/lib/plane';
 import { addGrabForgiveness } from '@/lib/grab';
 import { createArrow, retargetArrow } from '@/lib/arrow';
 import { renderMathTex } from '@/lib/mathtex';
 import { snapPoint } from '@/lib/snapping';
-import { sceneWorldToScreen } from '@/lib/coords';
-import { createBuildEpoch } from '@/lib/epoch';
 import { withinMargin } from '@/lib/grade';
-import { defineQuestion, type GradeResult, type SceneApi, type SceneState } from '@/lib/question';
-import { createStateMachine } from '@/lib/state';
+import { defineQuestion, type GradeResult } from '@/lib/question';
+import { createInteractiveScene, type SceneCtx } from '@/lib/interactive-scene';
+import { vectorProbes } from '@/lib/vector-probes';
+import { createVectorPlaneScene } from '@/lib/plane-scene';
 
 // --- Per-question parameters (mirror the original scene) ---
 const CORRECT = [-3, -3] as const; // target vector (grid units)
@@ -45,12 +44,9 @@ const LABEL_OFFSET_Y = 0.5; // ... (y-up)
 const VECTOR_LABEL_OFFSET_X = -0.8;
 const VECTOR_LABEL_OFFSET_Y = 1.0;
 const COMP_BUFF = 0.25; // clearance between a component label and its dashed guide
-const SCENE_WIDTH = 700; // manim-web canvas size (px)
-const SCENE_HEIGHT = 440;
-const FRAME_HEIGHT = 8; // camera frame in world units; width follows the canvas aspect
 const PROMPT_MATRIX = '\\left[ \\begin{matrix} -3 \\\\ -3 \\end{matrix} \\right]';
 
-interface DragVectorCtx {
+interface DragVectorCtx extends SceneCtx {
   scene: Scene | null;
   dragger: Draggable | null;
   plane: NumberPlane | null;
@@ -61,13 +57,13 @@ interface DragVectorCtx {
   vectorVisible: boolean;
 }
 
-const createDragVector = (container: HTMLElement): SceneApi => {
-  // Instance-scoped build token: an async build() interrupted by reset()/dispose()/a
-  // shell switch must stop mutating instead of dereferencing the now-null scene after
-  // an awaited render. Per-mount so two live mounts never supersede each other.
-  const epoch = createBuildEpoch();
-  const state = createStateMachine<SceneState>({ kind: 'idle' });
-  const ctx: DragVectorCtx = {
+const dotEnd = (ctx: DragVectorCtx): Vector3Tuple => {
+  const p = ctx.dot?.position;
+  return p ? [p.x, p.y, 0] : [0, 0, 0];
+};
+
+const createDragVector = createInteractiveScene<DragVectorCtx>({
+  createCtx: () => ({
     scene: null,
     dragger: null,
     plane: null,
@@ -75,37 +71,15 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     arrow: null,
     vectorLabel: null,
     vectorVisible: true,
-  };
+  }),
 
-  const dotEnd = (): Vector3Tuple => {
-    const p = ctx.dot?.position;
-    return p ? [p.x, p.y, 0] : [0, 0, 0];
-  };
-
-  // Rebuild the scene from scratch into the same container. Kept as a fresh build so
-  // reset() yields an un-graded, fully interactive scene WITHOUT reloading the page.
-  const build = async (): Promise<void> => {
+  build: async (ctx, container, epoch) => {
     const token = epoch.begin();
-    ctx.scene = new Scene(container, {
-      width: SCENE_WIDTH,
-      height: SCENE_HEIGHT,
-      backgroundColor: '#000000',
-    });
-    // Pin the camera frame (rather than the library default 14×8) so the number plane
-    // (xLength 13, yLength 8.4 overrun) is clipped edge-to-edge with no letterbox margins.
-    ctx.scene.camera.frameHeight = FRAME_HEIGHT;
-    ctx.scene.camera.frameWidth = FRAME_HEIGHT * (SCENE_WIDTH / SCENE_HEIGHT);
-    const plane = createNumberPlane({
-      xRange: [-6, 6, 1],
-      yRange: [-3.5, 3.5, 1],
-      xLength: 13,
-      yLength: 8.4,
-    });
+    const setup = await createVectorPlaneScene(container, epoch, token);
+    if (!setup) return; // superseded by a newer reset/dispose/switch
+    const { scene, plane, origin } = setup;
+    ctx.scene = scene;
     ctx.plane = plane;
-
-    const axisLabels = await createAxisLabels(plane, integerRange(-6, 6), integerRange(-3, 3));
-    if (!epoch.isCurrent(token)) return; // superseded by a newer reset/dispose/switch
-    ctx.scene.add(plane, ...axisLabels);
 
     // The draggable vector: a blue dot with a wider invisible grab area.
     const dotRadius = plane.c2p(DOT_MARGIN, 0)[0] - plane.c2p(0, 0)[0];
@@ -117,7 +91,7 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     });
     addGrabForgiveness(ctx.dot, dotRadius, DRAG_FORGIVENESS);
 
-    ctx.arrow = createArrow(plane.c2p(0, 0), dotEnd());
+    ctx.arrow = createArrow(origin, dotEnd(ctx));
 
     ctx.vectorLabel = await renderMathTex({
       latex: PROMPT_MATRIX,
@@ -134,7 +108,7 @@ const createDragVector = (container: HTMLElement): SceneApi => {
     // No implicit render loop in a static scene: rebuild the arrow + label to track the
     // dot inside onDrag/onDragEnd. putStartAndEndOn (NOT become) so the arrowhead moves.
     const track = (): void => {
-      retargetArrow(ctx.arrow!, plane.c2p(0, 0), dotEnd());
+      retargetArrow(ctx.arrow!, origin, dotEnd(ctx));
       ctx.vectorLabel!.moveTo([
         ctx.dot!.position.x + VECTOR_LABEL_OFFSET_X,
         ctx.dot!.position.y + VECTOR_LABEL_OFFSET_Y,
@@ -142,46 +116,34 @@ const createDragVector = (container: HTMLElement): SceneApi => {
       ]);
     };
 
-    ctx.scene.add(ctx.dot, ctx.arrow, ctx.vectorLabel);
-    ctx.scene.render();
+    scene.add(ctx.dot, ctx.arrow, ctx.vectorLabel);
+    scene.render();
 
-    ctx.dragger = makeDraggable(ctx.dot, ctx.scene, {
+    ctx.dragger = makeDraggable(ctx.dot, scene, {
       constrainX: [-RANGE, RANGE],
       constrainY: [-RANGE, RANGE],
       onDrag: (): void => {
         track();
       },
       onDragEnd: (): void => {
-        const [gx, gy] = plane.pointToCoords(dotEnd());
+        const [gx, gy] = plane.pointToCoords(dotEnd(ctx));
         const [sx, sy] = snapPoint(gx, gy, { grid: GRID, range: RANGE });
         ctx.dot!.moveTo(plane.c2p(sx, sy));
         track();
-        ctx.scene!.render();
+        scene.render();
       },
     });
-  };
+  },
 
-  const teardown = (): void => {
-    epoch.supersede(); // supersede any in-flight async build before nulling ctx
-    ctx.dragger?.dispose();
-    ctx.scene?.dispose();
-    ctx.scene = ctx.dragger = ctx.plane = ctx.dot = ctx.arrow = ctx.vectorLabel = null;
-    ctx.vectorVisible = true;
-    container.replaceChildren();
-  };
-
-  const grade = (): GradeResult => {
+  grade: (ctx): GradeResult => {
     if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.arrow || !ctx.vectorLabel) {
       // Scene still building (async, e.g. the instant after reset/mount) — fail safe
       // instead of dereferencing a not-yet-built draggable.
       return { ok: false, feedback: ['Loading — check again in a moment.'] };
     }
-    const plane = ctx.plane;
-    const dot = ctx.dot;
-    const arrow = ctx.arrow;
-    const vectorLabel = ctx.vectorLabel;
+    const { plane, dot, arrow, vectorLabel } = ctx;
 
-    const [gx, gy] = plane.pointToCoords(dotEnd());
+    const [gx, gy] = plane.pointToCoords(dotEnd(ctx));
     const ok = withinMargin({ x: gx, y: gy }, { x: CORRECT[0], y: CORRECT[1] }, MARGIN);
 
     // Stop interaction and lock the vector in place.
@@ -243,92 +205,46 @@ const createDragVector = (container: HTMLElement): SceneApi => {
       correct: [...CORRECT],
       feedback: ok ? ['Correct!'] : ['Not quite.', 'The green arrow shows the target vector.'],
     };
-  };
+  },
 
-  const api: SceneApi = {
-    checkAnswer: (): GradeResult => {
-      const result = grade();
-      state.setState({ kind: 'graded', result });
-      return result;
-    },
-    reset: (): void => {
-      teardown();
-      state.setState({ kind: 'idle' });
-      void build();
-    },
-    dispose: (): void => {
-      teardown();
-    },
-    getState: state.getState,
-    onState: state.onState,
-  };
+  teardown: (ctx) => {
+    ctx.plane = null;
+    ctx.dot = ctx.arrow = ctx.vectorLabel = null;
+    ctx.vectorVisible = true;
+  },
 
-  // Dev/test hook for browser e2e — stripped from production builds (import.meta.env.DEV).
-  if (import.meta.env.DEV) {
-    const w = window as unknown as Record<string, unknown>;
-    const colorOf = (m: unknown): unknown => {
-      const o = m as { getColor?: () => unknown; _color?: unknown };
-      if (typeof o.getColor === 'function') return o.getColor();
-      return o._color;
-    };
-    w.__test = {
-      question: 'drag-vector',
-      readGrid: () =>
-        ctx.plane ? ctx.plane.pointToCoords([ctx.dot!.position.x, ctx.dot!.position.y, 0]) : null,
-      gridToScreen: (gx: number, gy: number) => {
-        const s = ctx.scene;
-        const p = ctx.plane!;
-        if (!s) return null;
-        const [wx, wy] = p.c2p(gx, gy);
-        return sceneWorldToScreen(s, wx, wy);
-      },
-      worldToScreen: (wx: number, wy: number) => {
-        const s = ctx.scene;
-        if (!s) return null;
-        return sceneWorldToScreen(s, wx, wy);
-      },
-      dotPosition: () => (ctx.dot ? { x: ctx.dot.position.x, y: ctx.dot.position.y } : null),
-      arrowTip: () => {
-        const end = ctx.arrow?.getEnd();
-        return end ? { x: end[0], y: end[1] } : null;
-      },
-      labelGlyphs: () => ctx.vectorLabel?.children.length,
-      dotColor: () => (ctx.dot ? String(colorOf(ctx.dot)) : null),
-      labelColor: () => (ctx.vectorLabel ? String(colorOf(ctx.vectorLabel)) : null),
-      labelCenter: () => {
-        const c = ctx.vectorLabel?.getCenter();
-        return c ? { x: c[0], y: c[1] } : null;
-      },
-      layoutInfo: () => {
-        // Measurement aid: label box (world units) + visible dot radius so tests can
-        // assert the floating label clears the dot. World units (grid ≈ frame/8).
-        const l = ctx.vectorLabel;
-        const d = ctx.dot;
-        if (!l || !d) return null;
-        const c = l.getCenter();
-        return {
-          labelCenter: { x: c[0], y: c[1] },
-          labelHalfW: l.getWidth() / 2,
-          labelHalfH: l.getHeight() / 2,
-          dotRadius: d.getRadius(),
-        };
-      },
-      correctVectorEnd: () => {
-        const p = ctx.plane;
-        return p ? p.c2p(CORRECT[0], CORRECT[1]) : null;
-      },
-      vectorVisible: () => ctx.vectorVisible,
-    };
-  }
-
-  void build();
-  return api;
-};
+  devHook: (ctx) => ({
+    question: 'drag-vector',
+    ...vectorProbes(() => ({
+      plane: ctx.plane,
+      scene: ctx.scene,
+      dot: ctx.dot,
+      arrow: ctx.arrow,
+      label: ctx.vectorLabel,
+      correctEnd: () => (ctx.plane ? ctx.plane.c2p(CORRECT[0], CORRECT[1]) : null),
+    })),
+    layoutInfo: () => {
+      // Measurement aid: label box (world units) + visible dot radius so tests can
+      // assert the floating label clears the dot. World units (grid ≈ frame/8).
+      const l = ctx.vectorLabel;
+      const d = ctx.dot;
+      if (!l || !d) return null;
+      const c = l.getCenter();
+      return {
+        labelCenter: { x: c[0], y: c[1] },
+        labelHalfW: l.getWidth() / 2,
+        labelHalfH: l.getHeight() / 2,
+        dotRadius: d.getRadius(),
+      };
+    },
+    vectorVisible: () => ctx.vectorVisible,
+  }),
+});
 
 /** The DragVector question, addressable by the shell/catalog. */
 export const dragVector = defineQuestion({
   type: 'interactive',
-  id: 'linear-algebra/chapter-1/drag-vector',
+  id: 'linear-algebra/lesson-1/drag-vector',
   title: 'Drag the vector to its label',
   // The prose the host renders. Moved out of the shell hardcode and out of the canvas
   // under the content-as-data model: the host renders `prompt` (markdown + LaTeX); the

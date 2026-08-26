@@ -8,21 +8,21 @@
 //        locks, both transparent parallelogram hint arrows appear
 //   (D)  Check Answer wrong => red sum, green answer arrow + hint arrows still drawn,
 //        sum label migrates to (5,-2) − 0.5y and turns green
-//   (E)  the shell picker lists both chapter-1 questions; default is drag-vector and
+//   (E)  the shell picker lists both lesson-1 questions; default is drag-vector and
 //        switching mounts add-vectors
 //   (G)  reset restores a fresh, interactive scene without reloading
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
-const ADD_ID = 'linear-algebra/chapter-1/add-vectors';
-const DRAG_ID = 'linear-algebra/chapter-1/drag-vector';
+const ADD_ID = 'linear-algebra/lesson-1/add-vectors';
+const DRAG_ID = 'linear-algebra/lesson-1/drag-vector';
 const CORRECT = [5, -2] as const;
 const START = [0, 2] as const;
 const GRID = 0.5;
 
 test.describe('add-vectors', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await h.openSingleQuestion(page);
     await h.pickQuestion(page, ADD_ID);
     await h.waitScene(page);
   });
@@ -126,7 +126,7 @@ test.describe('add-vectors', () => {
   test('(E) shell picker lists both questions; default mounts drag-vector; switching mounts add-vectors', async ({
     page,
   }) => {
-    await page.goto('/'); // fresh, no pick
+    await h.openSingleQuestion(page); // fresh, no pick
     await h.waitScene(page);
 
     // Default selection is drag-vector.

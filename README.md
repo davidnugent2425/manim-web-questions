@@ -1,28 +1,38 @@
 # community-3b1b-quizzes
 
-Comprehension questions for 3blue1brown's video series, running in the browser. A
-question is a self-contained, framework-agnostic module; a thin **Vue 3** shell hosts it.
-Under the **content-as-data** model (see [ADR-0002](docs/adr/0002-content-as-data.md)),
-question prose is plain portable data the shell renders, and only a custom interactive
-scene carries its own renderer. The repo is structured so contributors can add questions
-for any series / chapter.
+Comprehension questions for 3blue1brown's catalogue, running in the browser. A question is
+a self-contained, framework-agnostic module; a thin **Vue 3** shell hosts it. Under the
+**content-as-data** model (see [ADR-0002](docs/adr/0002-content-as-data.md)), question prose
+is plain portable data the shell renders, and only a custom interactive scene carries its own
+renderer. The shell is **lesson-first** (see [ADR-0003](docs/adr/0003-lesson-centric-catalogue-quiz-shell.md)):
+the first page lists **lessons**, picking one runs its **quiz**, and a dev-only mode lets you
+browse a single question. The repo is structured so contributors can add questions for any
+lesson / topic.
 
 ## What's here
 
 - **Shared kit** in `src/lib/` — the reusable building blocks that keep every question
-  small: theme (the faithful 3b1b/manim palette + fonts), numberplane factory, axis
-  labels, snap-on-release, world↔screen coordinate math, MathTex async helper, grab
-  forgiveness, arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer**
-  (`md.ts`) for host prose, pure text-question grading (`text-grade.ts`), and the
-  `SceneApi` / `QuestionDefinition` contract.
-- **One chapter, five questions** — _Linear algebra, Chapter 1_ ship in one catalog:
-  three custom manim interactives (`drag-vector`, `add-vectors`, `scaled-vector`) plus
-  a **multiple-choice** ("adding two vectors") and a **matching** item, the latter two as
-  pure data the shell renders and grades.
-- **A thin Vue 3 shell** (`src/App.vue`) that renders prose from content, renders the MCQ
-  / matching widgets, and mounts each interactive via its `SceneApi`.
+  small: theme (the faithful 3b1b/manim palette + fonts), numberplane factory, axis labels,
+  snap-on-release, world↔screen coordinate math, MathTex async helper, grab forgiveness,
+  arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer** (`md.ts`) for host
+  prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer (`quiz.ts`),
+  the matching engine (`matching.ts` + `shuffle.ts`), the shared scene factory
+  (`interactive-scene.ts` + `plane-scene.ts`), and the `SceneApi` / `QuestionDefinition`
+  contract.
+- **One lesson, five questions** — _Linear algebra, Lesson 1_ ship in one catalogue entry:
+  three custom manim interactives (`drag-vector`, `add-vectors`, `scaled-vector`) plus a
+  **multiple-choice** ("adding two vectors") and a **matching** item, the latter two as pure
+  data the shell renders and grades.
+- **A lesson-first quiz shell** (Vue 3) — the first page (`/`) lists the shipped lessons
+  (`LessonList`); picking one starts a **quiz** (`QuizSession`): questions are asked one at a
+  time, grading locks each, an explicit **Next** advances (never backward, no per-question
+  reset), and the run ends with a score + per-question results + **Retake**. Matching is two
+  shuffled tile columns paired left-then-right. A **dev-only** "browse a single question"
+  control (`SingleQuestionBrowser`, stripped from production builds) keeps the classic
+  picker + per-question Reset for manual exploration.
 - **Unit tests** (Vitest) for the pure logic + **browser parity e2e** (Playwright) that
-  prove the scenes and the data questions really render and grade in Chromium.
+  prove the scenes, the data questions, and the quiz flow really render and grade in
+  Chromium.
 
 ## Prereqs
 
@@ -60,16 +70,27 @@ src/
     arrow.ts grade.ts state.ts      arrow follower, grading, state emitter
     md.ts                           markdown + LaTeX (KaTeX) host prose renderer
     text-grade.ts                   pure MCQ / matching grading
+    quiz.ts                         pure quiz sequencer (grade -> next -> score)
+    matching.ts shuffle.ts          matching engine + shuffle (two-column tiles)
+    lesson.ts                       the Lesson type (nav/quiz unit)
+    interactive-scene.ts            shared scene factory (lifecycle + dev hook)
+    plane-scene.ts                  shared vector-plane scene build-head
     question.ts                     the SceneApi + QuestionDefinition contract
-  catalog.ts                        the single shipped-question catalog
+  catalog.ts                        the lesson catalogue (LESSONS)
+  components/
+    LessonList.vue                  first page: the shipped lessons
+    QuizSession.vue                 a lesson's quiz (progress, Next, results, Retake)
+    QuestionPanel.vue               one question: interactive/MCQ/matching + verdict
+    MatchingWidget.vue              two-column matching tiles
+    SingleQuestionBrowser.vue       dev-only single-question browse + Reset
   linear-algebra/
-    chapter-1/
+    lesson-1/
       drag-vector/                  interactive: drag the vector to its label
       add-vectors/                  interactive: drag the sum vector
       scaled-vector/                interactive: drag the scaled vector -2.5v
       matching/                     data: match the character to their view of vectors
       vector-addition/              data: multiple-choice vector addition
-  App.vue                           the Vue 3 shell (hosts questions, renders prose)
+  App.vue                           the Vue 3 shell (mode hub: lessons / quiz / dev browse)
 tests/                              unit tests
 e2e/                                browser parity tests
 ```
@@ -79,8 +100,8 @@ e2e/                                browser parity tests
 Every question is a **type-discriminated `QuestionDefinition`** (see
 `src/lib/question.ts` and `CONTEXT.md`):
 
-- **`interactive`** — a framework-agnostic manim scene exposing a small typed contract,
-  the `SceneApi`:
+- **`interactive`** — a framework-agnostic manim scene exposing a small typed contract, the
+  `SceneApi`:
 
   ```ts
   interface SceneApi {
@@ -93,17 +114,19 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   ```
 
   The shell mounts `api = question.mount(container)`, renders UI purely from
-  `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals.
+  `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Scenes are
+  built through the shared factory (`src/lib/interactive-scene.ts`), so a contributor writes
+  only the per-question build / grade / dev probes.
 
 - **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
-  (`options[].isCorrect`; `matchPairs` as the correct pairing). The shell renders the
-  widgets and grades against the data; no renderer lives in the module.
+  (`options[].isCorrect`; `matchPairs` as the correct pairing). The host renders the widgets
+  and grades against the data; no renderer lives in the module.
 
-For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`)
-and presents a typed `explanation` (prose, or a `video` embed the shell builds), so
-question prose is never duplicated in a scene. See `docs/adr/` for the architecture
-decisions, `CONTEXT.md` for the shared vocabulary, and
-[CONTRIBUTING.md](CONTRIBUTING.md) for how to add a question.
+For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`) and
+presents a typed `explanation` (prose, or a `video` embed the shell builds), so question
+prose is never duplicated in a scene. See `docs/adr/` for the architecture decisions,
+`CONTEXT.md` for the shared vocabulary, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add
+a question or a lesson.
 
 ## Supply chain
 

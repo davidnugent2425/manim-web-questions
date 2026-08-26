@@ -1,0 +1,80 @@
+// The shared lifecycle factory for every interactive question scene.
+//
+// drag-vector, add-vectors, and scaled-vector share an identical scaffold: an
+// instance-scoped build-epoch, a state machine, the `SceneApi` object itself, the
+// teardown shape (supersede the epoch, dispose the dragger + scene, clear the container),
+// and the dev-only `window.__test` registration for browser e2e. This factory owns all of
+// that; a scene supplies only its per-question build / grade / optional teardown extras /
+// dev probes. Behavior is identical to the previous inline scaffold; the e2e parity suite
+// is the contract.
+import { createBuildEpoch, type BuildEpoch } from './epoch';
+import { createStateMachine } from './state';
+import type { GradeResult, QuestionMount, SceneApi, SceneState } from './question';
+
+/** The small slice of a scene context the factory touches (scene + dragger disposal). */
+export interface SceneCtx {
+  scene: { dispose(): void } | null;
+  dragger: { dispose(): void } | null;
+}
+
+/** Per-question parts the factory composes into a self-contained `QuestionMount`. */
+export interface InteractiveSceneParts<Ctx extends SceneCtx> {
+  /** Fresh per-mount context (fields start null / empty, as today). */
+  createCtx(): Ctx;
+  /** Rebuild the scene into `container`. Honor the epoch guard between awaits. */
+  build(ctx: Ctx, container: HTMLElement, epoch: BuildEpoch): Promise<void>;
+  /** Grade the current answer; locks interaction and returns the verdict. */
+  grade(ctx: Ctx): GradeResult;
+  /** Optional per-question resource teardown (runs under the factory's lifecycle). */
+  teardown?(ctx: Ctx): void;
+  /** Dev/test probe object (browser e2e); stripped from production builds via DEV. */
+  devHook?(ctx: Ctx): Record<string, unknown>;
+}
+
+export const createInteractiveScene = <Ctx extends SceneCtx>(
+  parts: InteractiveSceneParts<Ctx>,
+): QuestionMount => {
+  return (container: HTMLElement): SceneApi => {
+    // Instance-scoped build token: an async build() interrupted by reset()/dispose()/a
+    // shell switch must stop mutating instead of dereferencing the now-null scene after
+    // an awaited render. Per-mount so two live mounts never supersede each other.
+    const epoch = createBuildEpoch();
+    const state = createStateMachine<SceneState>({ kind: 'idle' });
+    const ctx = parts.createCtx();
+
+    const teardown = (): void => {
+      epoch.supersede(); // supersede any in-flight async build before nulling the scene
+      ctx.dragger?.dispose();
+      ctx.scene?.dispose();
+      ctx.scene = null;
+      ctx.dragger = null;
+      parts.teardown?.(ctx);
+      container.replaceChildren();
+    };
+
+    const api: SceneApi = {
+      checkAnswer: (): GradeResult => {
+        const result = parts.grade(ctx);
+        state.setState({ kind: 'graded', result });
+        return result;
+      },
+      reset: (): void => {
+        teardown();
+        state.setState({ kind: 'idle' });
+        void parts.build(ctx, container, epoch);
+      },
+      dispose: teardown,
+      getState: state.getState,
+      onState: state.onState,
+    };
+
+    // Dev/test hook for browser e2e — stripped from production builds (import.meta.env.DEV).
+    if (import.meta.env.DEV) {
+      const w = window as unknown as Record<string, unknown>;
+      w.__test = parts.devHook?.(ctx) ?? {};
+    }
+
+    void parts.build(ctx, container, epoch);
+    return api;
+  };
+};

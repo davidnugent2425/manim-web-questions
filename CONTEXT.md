@@ -2,31 +2,50 @@
 
 ## What this repo is
 
-An open-source home for comprehension questions tied to 3blue1brown's video series.
-Seeded with the linear-algebra Chapter-1 questions, it is structured so contributors can
-add questions for any series / chapter.
+An open-source home for comprehension questions tied to 3blue1brown's catalogue. Seeded
+with the linear-algebra Lesson-1 questions, it is structured so contributors can add
+questions for any **lesson** / **topic** across the catalogue (a lesson is one video's worth
+of questions; a standalone lesson carries no topic).
 
-Under the content-as-data model (ADR-0002), a question's **content** (prompt,
-explanation, answers) is plain, portable data that the host renders. Only a custom
-**interactive** additionally carries a module-owned renderer; **multiple-choice** and
-**matching** questions are pure data the shell renders and grades.
+Under the content-as-data model (ADR-0002), a question's **content** (prompt, explanation,
+answers) is plain, portable data that the host renders. Only a custom **interactive**
+additionally carries a module-owned renderer; **multiple-choice** and **matching** questions
+are pure data the shell renders and grades. Under ADR-0003, the shell is **lesson-first**: a
+quiz runs a lesson's questions one after another with a final score, and a dev-only mode
+lets you browse a single question.
 
 ## Key terms
 
-- **Content** — the portable `QuestionContent` data a question carries: a markdown+LaTeX
+- **Content** — the portable `QuestionContent` data a question carries: a markdown + LaTeX
   `prompt` (with no embedded styling such as a `###` header), an optional **typed**
   `explanation` (**either** `text` prose **or** a `video` with an embed URL — never an
   `<iframe>`), and (for text questions) the answers. It is plain and JSON-serializable;
   the host renders it. This is what keeps a question framework-agnostic.
+- **Lesson** — the first-class navigation/quiz unit (≈ one 3blue1brown video's worth of
+  questions). `Lesson { id, title, topic?, questions[] }` wraps questions in quiz order.
+  `topic` is **optional, display-grade metadata** — a solo lesson omits it. The word is
+  deliberately content-agnostic (a lesson need not be a video). A question id is namespaced
+  under its lesson id (e.g. `linear-algebra/lesson-1/matching`).
+- **Topic** — an optional grouping label on a lesson (e.g. `linear-algebra`). Not a
+  structural hierarchy; ADR-0003.
+- **Quiz / quiz session** — a lesson's questions served one at a time: grading locks each
+  question, an explicit **Next** advances (never backward, no skipping, no per-question
+  reset), and the run ends with a **score (X of N)**, a per-question ✓/✗ list, and a
+  **Retake** (the only reset, available only on the results screen). Driven by the pure
+  sequencer `src/lib/quiz.ts`.
+- **Dev manual mode** — a dev-server-only (`import.meta.env.DEV`) single-question browser:
+  pick any question in isolation and **Reset** it. Stripped from production builds; the
+  production shell is lessons → quiz only.
 - **Interactive / scene** — a framework-agnostic in-browser manim widget (renders to a
   `<canvas>` via maloyan/manim-web) that the user manipulates (drag, click) to answer.
-  Written in plain TypeScript with **no UI-framework dependency**.
-- **Interactor** — the module-owned renderer/grading logic (`mount`), present **only** on
-  an `interactive` question. Text (multiple-choice / matching) questions carry no
-  interactor; the host renders and grades them against their data.
-- **Question** — a directory under `src/<series>/<chapter>/<question>/` ending in a
-  `question.ts` that exports one type-discriminated `QuestionDefinition`
-  (`interactive | multiple-choice | matching`).
+  Written in plain TypeScript with **no UI-framework dependency**, composed from the shared
+  scene factory (`src/lib/interactive-scene.ts`).
+- **Interactor** — the module-owned renderer/grading logic (`mount`), present **only** on an
+  `interactive` question. Text (multiple-choice / matching) questions carry no interactor;
+  the host renders and grades them against their data.
+- **Question** — a directory under `src/<topic>/<lesson>/<question>/` (a solo lesson has no
+  `<topic>` segment) ending in a `question.ts` that exports one type-discriminated
+  `QuestionDefinition` (`interactive | multiple-choice | matching`).
 - **SceneApi** — the typed contract an interactive exposes to a host:
   `mount(container) → { checkAnswer(): GradeResult, reset(), dispose(), getState(), onState(cb) }`.
   The host renders UI from emitted state; the scene never touches host DOM directly.
@@ -35,16 +54,20 @@ explanation, answers) is plain, portable data that the host renders. Only a cust
   correctness from their content directly.
 - **Host prose rendering** — the shell's job: render `prompt` (markdown + LaTeX via
   `src/lib/md.ts` + KaTeX), present a typed `explanation` (prose via `md.ts`, or a `video`
-  as an embed the shell builds), and render the MCQ/matching widgets. Keeping every
+  as an embed the shell builds), and render the MCQ / matching widgets. Keeping every
   renderer/presentational choice in the host is what lets content stay portable.
-- **Shell** — the (Vue 3) display app that hosts questions: renders prose from content,
-  renders multiple-choice options and matching pair-pickers, mounts interactives via
-  `SceneApi`, grades text questions against the data, and shows the verdict / Rewatch.
+- **Shell** — the (Vue 3) display app. It's lesson-first (ADR-0003): the lesson list is the
+  first page; picking a lesson runs its **quiz** (`QuizSession`), rendering each question in
+  a shared `QuestionPanel`; a dev-only `SingleQuestionBrowser` provides manual single-question
+  browsing + Reset. `App.vue` is a thin mode hub over these components.
 - **lib kit (`src/lib/`)** — shared building blocks reused across many questions: theme,
-  plane factory, axis labels, snap-on-release, world↔screen mapping, MathTex async
-  helper, grab forgiveness, arrow follower, grade helpers, the markdown+KaTeX renderer
-  (`md.ts`), pure text-question grading (`text-grade.ts`), and the state emitter.
-  Extract a fine-grained duplicate here the moment a second question needs it.
+  plane factory, axis labels, snap-on-release, world↔screen mapping, MathTex async helper,
+  grab forgiveness, arrow follower, grade helpers, the markdown+KaTeX renderer (`md.ts`),
+  pure text-question grading (`text-grade.ts`), the quiz sequencer (`quiz.ts`), the matching
+  engine + shuffle (`matching.ts`, `shuffle.ts`), the lesson type (`lesson.ts`), the shared
+  scene factory (`interactive-scene.ts`) and vector-plane scene builder (`plane-scene.ts`),
+  and the state emitter. Extract a fine-grained duplicate here the moment a second question
+  needs it.
 
 ## Conventions
 
