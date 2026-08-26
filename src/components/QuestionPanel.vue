@@ -143,6 +143,15 @@ const reset = (): void => {
     <!-- Prose always renders from content in the host DOM (markdown + math). -->
     <div class="prose" data-test="prompt" v-html="renderedPrompt"></div>
 
+    <!-- A figure is typed data (never markup in content); the shell presents it. -->
+    <img
+      v-if="question.figure"
+      data-test="figure"
+      class="figure"
+      :src="question.figure.src"
+      :alt="question.figure.alt"
+    />
+
     <!-- Interactive: the scene renders into its own canvas; the shell only hosts it. -->
     <div
       v-if="question.type === 'interactive'"
@@ -251,6 +260,17 @@ h2 {
   font-weight: 600;
   color: #e6ecf2;
   margin: 0;
+}
+
+.figure {
+  display: block;
+  width: 600px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 14px;
+  border: 1px solid #2a3340;
+  border-radius: 10px;
+  background: #000;
 }
 
 .host {

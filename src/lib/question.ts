@@ -61,9 +61,26 @@ export interface VideoExplanation {
  * embed); content never carries presentation HTML such as an <iframe>. */
 export type QuestionExplanation = TextExplanation | VideoExplanation;
 
+/**
+ * A non-interactive illustration a question's prose refers to ("the animation shown"),
+ * e.g. a rendered transformation animation. Like an explanation it is typed rather than
+ * markup, so content carries no <img>/<iframe> and the shell decides how to present it.
+ * `src` is a bundler-resolved asset URL; the image never participates in grading.
+ */
+export interface ImageFigure {
+  readonly kind: 'image';
+  readonly src: string;
+  /** Accessible description of what the figure shows. */
+  readonly alt: string;
+}
+
+export type QuestionFigure = ImageFigure;
+
 /** Plain, JSON-serializable question prose that the host renders (markdown + LaTeX). */
 export interface QuestionContent {
   readonly prompt: string;
+  /** Illustration shown between the prompt and the answer widget. */
+  readonly figure?: QuestionFigure;
   readonly explanation?: QuestionExplanation;
 }
 

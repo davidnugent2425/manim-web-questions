@@ -24,6 +24,7 @@ import type { Point2 } from './coords';
 import { renderMathTex } from './mathtex';
 import { snapPoint } from './snapping';
 import { withinMargin } from './grade';
+import { NOT_BUILT, consumeOrRedden, migrateLabel } from './answer-reveal';
 import type { GradeResult, QuestionMount } from './question';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { vectorProbes } from './vector-probes';
@@ -185,11 +186,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
     },
 
     grade: (ctx): GradeResult => {
-      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.arrow || !ctx.label) {
-        // Scene still building (async, e.g. the instant after reset/mount) — fail safe
-        // instead of dereferencing a not-yet-built draggable.
-        return { ok: false, feedback: ['Loading — check again in a moment.'] };
-      }
+      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.arrow || !ctx.label) return NOT_BUILT;
       const { scene, plane, dot, arrow, label } = ctx;
 
       const [gx, gy] = plane.pointToCoords(answerEnd(ctx));
@@ -198,16 +195,8 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       // Stop interaction and lock the answer vector in place.
       ctx.dragger?.disable();
 
-      // A correct answer consumes the user's vector: remove their dot + arrow so only the
-      // green answer arrow and the question's own reveal remain (faithful to the
-      // reference). A wrong one stays where they dropped it, recolored red.
-      if (ok) {
-        ctx.answerVisible = false;
-        scene.remove(dot, arrow);
-      } else {
-        dot.setColor(PALETTE.wrong);
-        arrow.setColor(PALETTE.wrong);
-      }
+      ctx.answerVisible = !ok;
+      consumeOrRedden(scene, ok, dot, arrow);
 
       const origin = plane.c2p(0, 0);
       const correctTip = plane.c2p(spec.target[0], spec.target[1]);
@@ -215,10 +204,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
 
       scene.add(createArrow(origin, correctTip, undefined, PALETTE.correct));
 
-      // The label ALWAYS migrates to the green answer arrow and turns green, even on a
-      // wrong answer, where the user's own red vector still sits where they dropped it.
-      label.setColor(PALETTE.correct);
-      label.moveTo(spec.gradedLabelPoint(correctTip));
+      migrateLabel(label, spec.gradedLabelPoint(correctTip));
 
       scene.render();
 

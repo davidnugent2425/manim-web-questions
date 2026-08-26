@@ -40,6 +40,12 @@ formatting — the shell decides styling), and the optional `explanation` is **t
 own prose. `id` must be unique, namespaced under its lesson id (e.g.
 `linear-algebra/lesson-1/<question>`), and addressable in the catalogue.
 
+A question that needs an illustration adds an optional **typed** `figure`
+(`{ kind: 'image', src, alt }`, see [ADR-0004](docs/adr/0004-question-figures.md)): commit the
+asset under `src/assets/figures/`, import it, and pass it as `src` with an `alt` describing
+what it shows. Content never carries `<img>` markup, and a figure is illustration only — it
+takes no part in grading. Reference: `.../lesson-3/transform-matrix/question.ts`.
+
 ## Adding a lesson
 
 A **lesson** is the shell's navigation/quiz unit (`Lesson { id, title, topic?, questions[] }`

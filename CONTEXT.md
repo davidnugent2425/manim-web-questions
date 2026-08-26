@@ -19,8 +19,14 @@ lets you browse a single question.
 - **Content** — the portable `QuestionContent` data a question carries: a markdown + LaTeX
   `prompt` (with no embedded styling such as a `###` header), an optional **typed**
   `explanation` (**either** `text` prose **or** a `video` with an embed URL — never an
-  `<iframe>`), and (for text questions) the answers. It is plain and JSON-serializable;
-  the host renders it. This is what keeps a question framework-agnostic.
+  `<iframe>`), an optional **typed** `figure`, and (for text questions) the answers. It is
+  plain and JSON-serializable; the host renders it. This is what keeps a question
+  framework-agnostic.
+- **Figure** — a question's illustration, carried as typed data rather than markup
+  (`{ kind: 'image', src, alt }`; ADR-0004). The asset is committed under
+  `src/assets/figures/` and the host renders it between prompt and answer widget. A figure is
+  presentational only: it never takes part in grading. Used where the source question showed a
+  pre-rendered animation, as opposed to an **interactive** the user manipulates.
 - **Lesson** — the first-class navigation/quiz unit (≈ one 3blue1brown video's worth of
   questions). `Lesson { id, title, topic?, questions[] }` wraps questions in quiz order.
   `topic` is **optional, display-grade metadata** — a solo lesson omits it. The word is
@@ -66,7 +72,9 @@ lets you browse a single question.
   pure text-question grading (`text-grade.ts`), the quiz sequencer (`quiz.ts`), the matching
   engine + shuffle (`matching.ts`, `shuffle.ts`), the lesson type (`lesson.ts`), the shared
   scene factory (`interactive-scene.ts`) and vector-plane scene builder (`plane-scene.ts`),
-  and the state emitter. Extract a fine-grained duplicate here the moment a second question
+  the two scene families on top of it (`drag-target-scene.ts` for dragging one vector onto a
+  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation), pure
+  2x2 matrix/basis math (`matrix2.ts`), and the state emitter. Extract a fine-grained duplicate here the moment a second question
   needs it.
 
 ## Conventions

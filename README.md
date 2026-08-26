@@ -17,13 +17,17 @@ lesson / topic.
   arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer** (`md.ts`) for host
   prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer (`quiz.ts`),
   the matching engine (`matching.ts` + `shuffle.ts`), the shared scene factory
-  (`interactive-scene.ts` + `plane-scene.ts` + `drag-target-scene.ts`), and the `SceneApi` /
+  (`interactive-scene.ts` + `plane-scene.ts` + `drag-target-scene.ts` +
+  `basis-transform-scene.ts`), pure 2x2 matrix math (`matrix2.ts`), and the `SceneApi` /
   `QuestionDefinition` contract.
-- **Two lessons, eleven questions** — _Linear algebra, Lesson 1_ (three custom manim
-  interactives plus a **multiple-choice** and a **matching** item) and _Lesson 2_ (the
+- **Four lessons, twenty-one questions** — _Linear algebra, Lesson 1_ (three custom manim
+  interactives plus a **multiple-choice** and a **matching** item), _Lesson 2_ (the
   `drag-linear-combination` interactive plus three multiple-choice — one of them select-all —
-  and two matching items); every non-interactive question is pure data the shell renders
-  and grades.
+  and two matching items), _Lesson 3_ (the `transform-i-and-j` interactive plus five
+  multiple-choice items, two of them illustrated by a **figure**, see
+  [ADR-0004](docs/adr/0004-question-figures.md)) and _Lesson 4_ (the `rotate-and-scale`
+  interactive plus three multiple-choice items); every non-interactive question is pure data
+  the shell renders and grades.
 - **A lesson-first quiz shell** (Vue 3) — the first page (`/`) lists the shipped lessons
   (`LessonList`); picking one starts a **quiz** (`QuizSession`): questions are asked one at a
   time, grading locks each, an explicit **Next** advances (never backward, no per-question
@@ -77,6 +81,9 @@ src/
     interactive-scene.ts            shared scene factory (lifecycle + dev hook)
     plane-scene.ts                  shared vector-plane scene build-head
     drag-target-scene.ts            shared "drag a vector onto a target" scene
+    basis-transform-scene.ts        shared "drag î and ĵ to transform the grid" scene
+    answer-reveal.ts                the reveal gestures both scene families share
+    matrix2.ts                      pure 2x2 matrix / basis math
     question.ts                     the SceneApi + QuestionDefinition contract
   catalog.ts                        the lesson catalogue (LESSONS)
   components/
@@ -99,6 +106,18 @@ src/
       drag-linear-combination/      interactive: drag the combination -v - 2w
       span-shapes/                  data: match vector pairs to their span's shape
       linear-independence/          data: multiple-choice linear independence
+    lesson-3/
+      transform-matrix/             data: multiple-choice, figure: which matrix is this
+      transform-i-and-j/            interactive: drag î and ĵ to perform a transformation
+      non-linear-transformation/    data: multiple-choice, figure: why is this not linear
+      transformed-vector/           data: multiple-choice, video explanation
+      matrix-vector-product/        data: multiple-choice matrix-vector product
+      collapse-to-a-line/           data: multiple-choice, select all that apply
+    lesson-4/
+      composition-order/            data: multiple-choice, video explanation
+      composition-animation/        data: multiple-choice, figure: which composition
+      rotate-and-scale/             interactive: drag î and ĵ to compose two transformations
+      rightmost-column/             data: multiple-choice, video explanation
   App.vue                           the Vue 3 shell (mode hub: lessons / quiz / dev browse)
 tests/                              unit tests
 e2e/                                browser parity tests
@@ -125,12 +144,19 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   The shell mounts `api = question.mount(container)`, renders UI purely from
   `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Scenes are
   built through the shared factory (`src/lib/interactive-scene.ts`), so a contributor writes
-  only the per-question build / grade / dev probes. Every shipped interactive is a
-  drag-a-vector-onto-a-target scene, so all four go one layer higher and use
-  `src/lib/drag-target-scene.ts`: it owns the draggable dot, the trailing arrow, the hugging
-  label, snap-on-release, the margin check, and the reveal choreography (consume or recolor
-  the answer, draw the green target arrow, migrate the label), leaving each question only its
-  parameters plus a `decorate` hook (fixed inputs) and a `reveal` hook (its own hints).
+  only the per-question build / grade / dev probes. The shipped interactives come in two
+  families, each with its own layer on top of that factory:
+
+  - `src/lib/drag-target-scene.ts` — drag **one** vector onto a target. It owns the draggable
+    dot, the trailing arrow, the hugging label, snap-on-release, the margin check, and the
+    reveal choreography (consume or recolor the answer, draw the green target arrow, migrate
+    the label), leaving each question only its parameters plus a `decorate` hook (fixed
+    inputs) and a `reveal` hook (its own hints).
+  - `src/lib/basis-transform-scene.ts` — drag **both basis vectors** to perform a
+    transformation. It owns the static reference grid, the live transformed grid, the two
+    draggable basis vectors with their arrows and labels, snap-on-release, per-column
+    grading against the target matrix, and the reveal; a question supplies only its target
+    matrix (from `matrix2.ts`) and its feedback.
 
 - **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
   (`options[].isCorrect`; `matchPairs` as the correct pairing). A multiple-choice question
@@ -138,9 +164,10 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   set of correct options. The host renders the widgets and grades against the data; no
   renderer lives in the module.
 
-For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`) and
-presents a typed `explanation` (prose, or a `video` embed the shell builds), so question
-prose is never duplicated in a scene. See `docs/adr/` for the architecture decisions,
+For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`),
+shows the optional typed `figure` (a committed image asset, described by `alt`), and presents
+a typed `explanation` (prose, or a `video` embed the shell builds), so question prose and
+markup never live in a question module. See `docs/adr/` for the architecture decisions,
 `CONTEXT.md` for the shared vocabulary, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add
 a question or a lesson.
 

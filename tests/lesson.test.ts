@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
 
 describe('lesson catalogue shape', () => {
-  it('currently holds the two linear-algebra lessons in order', () => {
-    expect(LESSONS).toHaveLength(2);
+  it('currently holds the four linear-algebra lessons in order', () => {
+    expect(LESSONS).toHaveLength(4);
     expect(LESSONS[0].id).toBe('linear-algebra/lesson-1');
     expect(LESSONS[0].title).toBe('Vectors');
     // lesson-1 belongs to the linear-algebra topic (a solo lesson would omit `topic`).
@@ -16,6 +16,12 @@ describe('lesson catalogue shape', () => {
     expect(LESSONS[1].id).toBe('linear-algebra/lesson-2');
     expect(LESSONS[1].title).toBe('Linear combinations, span, and basis vectors');
     expect(LESSONS[1].topic).toBe('linear-algebra');
+    expect(LESSONS[2].id).toBe('linear-algebra/lesson-3');
+    expect(LESSONS[2].title).toBe('Linear transformations & matrices');
+    expect(LESSONS[2].topic).toBe('linear-algebra');
+    expect(LESSONS[3].id).toBe('linear-algebra/lesson-4');
+    expect(LESSONS[3].title).toBe('Matrix multiplication as composition');
+    expect(LESSONS[3].topic).toBe('linear-algebra');
   });
 
   it('lesson ids are unique and every lesson carries at least one question', () => {
@@ -54,6 +60,28 @@ describe('lesson catalogue shape', () => {
       'multiple-choice',
       'interactive',
       'matching',
+      'multiple-choice',
+    ]);
+  });
+
+  it('lesson-3 wraps the six questions in lesson order', () => {
+    expect(LESSONS[2].questions).toHaveLength(6);
+    expect(LESSONS[2].questions.map((q) => q.type)).toEqual([
+      'multiple-choice',
+      'interactive',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+    ]);
+  });
+
+  it('lesson-4 wraps the four questions in lesson order', () => {
+    expect(LESSONS[3].questions).toHaveLength(4);
+    expect(LESSONS[3].questions.map((q) => q.type)).toEqual([
+      'multiple-choice',
+      'multiple-choice',
+      'interactive',
       'multiple-choice',
     ]);
   });

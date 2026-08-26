@@ -14,6 +14,8 @@ export const PALETTE = {
   grid: '#29ABCA',
   /** Manim LIGHT_GREY — axes + tick marks. */
   axis: '#BBBBBB',
+  /** Manim GREY — the static reference grid a transformed grid moves away from. */
+  referenceGrid: '#888888',
   /** Axis integer labels. */
   axisLabel: '#FFFFFF',
   /** Manim GREEN_C — the correct answer / feedback. */

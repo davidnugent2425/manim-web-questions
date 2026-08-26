@@ -4,6 +4,7 @@
 // and run IN THE BROWSER. It cannot reference module-scope functions from this file
 // (they don't exist there), so each callback inlines its own `window.__test` access.
 import type { Page } from '@playwright/test';
+import type { Basis } from '../src/lib/basis-transform-scene';
 
 export interface Pt {
   x: number;
@@ -164,6 +165,50 @@ export const hintArrowCount = (page: Page) =>
     if (!t) throw new Error('missing __test');
     return t.hintArrowCount?.() ?? 0;
   });
+
+// --- basis-transform probes (the "drag î and ĵ" scenes) ---
+
+/** The scene's own pairing of the two basis vectors, reused here so a probe reading cannot
+ * drift from what the scene reports. */
+export type BasisProbe<T> = Basis<T>;
+
+interface BasisHook {
+  basisGrid?: () => Basis<[number, number]> | null;
+  basisColors?: () => Basis<string> | null;
+  basisVisible?: () => Basis<boolean> | null;
+  labelColors?: () => Basis<string> | null;
+  transformedSize?: () => { width: number; height: number } | null;
+}
+
+/** Read one basis probe by name. Each reader below pins the return type, and `BasisHook`
+ * keeps the names honest. */
+const basisProbe = <K extends keyof BasisHook>(page: Page, probe: K) =>
+  page.evaluate((name) => {
+    const t = (window as unknown as { __test?: BasisHook }).__test;
+    if (!t) throw new Error('missing __test');
+    return (t[name]?.() ?? null) as ReturnType<NonNullable<BasisHook[K]>>;
+  }, probe);
+
+export const basisGrid = (page: Page) => basisProbe(page, 'basisGrid');
+
+export const basisColors = (page: Page) => basisProbe(page, 'basisColors');
+
+export const basisVisible = (page: Page) => basisProbe(page, 'basisVisible');
+
+export const labelColors = (page: Page) => basisProbe(page, 'labelColors');
+
+export const transformedSize = (page: Page) => basisProbe(page, 'transformedSize');
+
+/** Drag a basis vector from one grid position to another (both in grid units). */
+export const dragBasis = async (
+  page: Page,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): Promise<void> => {
+  const start = (await gridToScreen(page, from[0], from[1]))!;
+  const end = (await gridToScreen(page, to[0], to[1]))!;
+  await dragFromTo(page, start, end);
+};
 
 /** Select a question in the shell picker; question id must be present in the catalog. */
 export const pickQuestion = async (page: Page, id: string): Promise<void> => {

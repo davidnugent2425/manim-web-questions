@@ -19,20 +19,34 @@ export interface VectorPlaneScene {
   origin: [number, number, number];
 }
 
-export const createVectorPlaneScene = async (
-  container: HTMLElement,
-  epoch: BuildEpoch,
-  token: number,
-): Promise<VectorPlaneScene | null> => {
+/**
+ * The empty scene every quiz canvas opens with: a fixed 700x440 canvas whose camera frame
+ * is pinned (rather than the library default 14x8) so a plane sized to overrun the frame is
+ * clipped edge-to-edge with no letterbox margins.
+ */
+export const createFramedScene = (container: HTMLElement): Scene => {
   const scene = new Scene(container, {
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
     backgroundColor: '#000000',
   });
-  // Pin the camera frame (rather than the library default 14x8) so the number plane
-  // (xLength 13, yLength 8.4 overrun) is clipped edge-to-edge with no letterbox margins.
   scene.camera.frameHeight = FRAME_HEIGHT;
   scene.camera.frameWidth = FRAME_HEIGHT * (SCENE_WIDTH / SCENE_HEIGHT);
+  return scene;
+};
+
+/** The camera frame's aspect, for planes that must be scaled uniformly across both axes. */
+export const FRAME = {
+  height: FRAME_HEIGHT,
+  width: FRAME_HEIGHT * (SCENE_WIDTH / SCENE_HEIGHT),
+} as const;
+
+export const createVectorPlaneScene = async (
+  container: HTMLElement,
+  epoch: BuildEpoch,
+  token: number,
+): Promise<VectorPlaneScene | null> => {
+  const scene = createFramedScene(container);
   const plane = createNumberPlane({
     xRange: [-6, 6, 1],
     yRange: [-3.5, 3.5, 1],

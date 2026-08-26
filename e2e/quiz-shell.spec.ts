@@ -48,12 +48,20 @@ const answerMatchingCorrect = async (page: import('@playwright/test').Page): Pro
 };
 
 test.describe('lesson-first quiz shell', () => {
-  test('(HOME) `/` renders the lesson list (two lessons), no question picker', async ({ page }) => {
+  test('(HOME) `/` renders the lesson list (four lessons), no question picker', async ({
+    page,
+  }) => {
     await page.goto('/');
-    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(2);
+    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(4);
     await expect(page.locator(`[data-test="lesson-${LESSON_ID}"]`)).toContainText('Vectors');
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-2"]')).toContainText(
       'Linear combinations, span, and basis vectors',
+    );
+    await expect(page.locator('[data-test="lesson-linear-algebra/lesson-3"]')).toContainText(
+      'Linear transformations & matrices',
+    );
+    await expect(page.locator('[data-test="lesson-linear-algebra/lesson-4"]')).toContainText(
+      'Matrix multiplication as composition',
     );
     // The quiz shell has no question picker on the first page (only the dev-only control).
     await expect(page.locator('[data-test="question-picker"]')).toHaveCount(0);
