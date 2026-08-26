@@ -95,7 +95,7 @@ test.describe('add-vectors', () => {
     await expect(page.locator('[data-test="check"]')).toBeDisabled();
     // The user's sum dot + arrow are consumed on a correct answer (faithful to the
     // reference): only the green answer arrow and parallelogram hints remain.
-    expect(await h.sumVisible(page)).toBe(false);
+    expect(await h.vectorVisible(page)).toBe(false);
     // The green sum label keeps marking the sum, now at the answer.
     expect((await h.labelColor(page))!.toUpperCase()).toBe('#83C167'); // GREEN_C
     // both parallelogram hint arrows are present

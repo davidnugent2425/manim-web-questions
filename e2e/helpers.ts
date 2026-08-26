@@ -131,14 +131,6 @@ export const vectorVisible = (page: Page) =>
     return t.vectorVisible?.() ?? true;
   });
 
-/** Whether the user's sum vector is still visible (false after a correct answer). */
-export const sumVisible = (page: Page) =>
-  page.evaluate(() => {
-    const t = (window as unknown as { __test?: { sumVisible?: () => boolean } }).__test;
-    if (!t) throw new Error('missing __test');
-    return t.sumVisible?.() ?? true;
-  });
-
 // --- add-vectors-specific probes (share the drag-vector hook shape + extras) ---
 
 export interface InputVectorProbe {

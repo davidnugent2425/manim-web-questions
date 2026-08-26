@@ -3,7 +3,7 @@
 // scenes emit. All expectations use independent known-good literals (correct/wrong
 // answers), not values re-derived from the code under test.
 import { describe, expect, it } from 'vitest';
-import { gradeMatching, gradeMultipleChoice } from '../src/lib/text-grade';
+import { gradeMatching, gradeMultipleChoice, gradeMultiSelect } from '../src/lib/text-grade';
 
 const OPTIONS = [
   { text: '$\\begin{bmatrix} 6 \\\\ 2 \\end{bmatrix}$', isCorrect: true },
@@ -32,6 +32,39 @@ describe('gradeMultipleChoice', () => {
 
   it('never discloses `correct` for a text question (interactive-only)', () => {
     expect('correct' in gradeMultipleChoice(0, OPTIONS)).toBe(false);
+  });
+});
+
+describe('gradeMultiSelect', () => {
+  // A "select all that apply" item: two of the three options are correct.
+  const MULTI = [
+    { text: '$a\\vec{v} + b\\vec{w}$', isCorrect: true },
+    { text: '$\\vec{v} + \\vec{w}$', isCorrect: true },
+    { text: '$a\\vec{v} \\times b\\vec{w}$', isCorrect: false },
+  ] as const;
+
+  it('accepts exactly the set of correct options, in any click order', () => {
+    const result = gradeMultiSelect([1, 0], MULTI);
+    expect(result.ok).toBe(true);
+    expect(result.feedback).toEqual(['Correct!']);
+  });
+
+  it('rejects a partial selection (a correct option left unselected)', () => {
+    const result = gradeMultiSelect([0], MULTI);
+    expect(result.ok).toBe(false);
+    expect(result.feedback[0]).toBe('Not quite.');
+  });
+
+  it('rejects a selection that includes a wrong option', () => {
+    expect(gradeMultiSelect([0, 1, 2], MULTI).ok).toBe(false);
+  });
+
+  it('rejects an empty selection', () => {
+    expect(gradeMultiSelect([], MULTI).ok).toBe(false);
+  });
+
+  it('never discloses `correct` for a text question (interactive-only)', () => {
+    expect('correct' in gradeMultiSelect([0, 1], MULTI)).toBe(false);
   });
 });
 

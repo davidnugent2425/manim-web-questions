@@ -7,6 +7,12 @@ import { addVectors } from '@/linear-algebra/lesson-1/add-vectors/question';
 import { matching } from '@/linear-algebra/lesson-1/matching/question';
 import { vectorAddition } from '@/linear-algebra/lesson-1/vector-addition/question';
 import { scaledVector } from '@/linear-algebra/lesson-1/scaled-vector/question';
+import { keyTerms } from '@/linear-algebra/lesson-2/key-terms/question';
+import { unitVectorCombination } from '@/linear-algebra/lesson-2/unit-vector-combination/question';
+import { linearCombinations } from '@/linear-algebra/lesson-2/linear-combinations/question';
+import { dragLinearCombination } from '@/linear-algebra/lesson-2/drag-linear-combination/question';
+import { spanShapes } from '@/linear-algebra/lesson-2/span-shapes/question';
+import { linearIndependence } from '@/linear-algebra/lesson-2/linear-independence/question';
 
 export const LESSONS = [
   defineLesson({
@@ -14,5 +20,18 @@ export const LESSONS = [
     title: 'Vectors',
     topic: 'linear-algebra',
     questions: [dragVector, addVectors, matching, vectorAddition, scaledVector],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-2',
+    title: 'Linear combinations, span, and basis vectors',
+    topic: 'linear-algebra',
+    questions: [
+      keyTerms,
+      unitVectorCombination,
+      linearCombinations,
+      dragLinearCombination,
+      spanShapes,
+      linearIndependence,
+    ],
   }),
 ] as const;

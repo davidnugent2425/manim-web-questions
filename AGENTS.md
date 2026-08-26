@@ -23,6 +23,23 @@
   the same way the code computes them.
 - Refactoring and code style are handled in review, not during the red→green loop.
 
+## Review flow
+
+Once a change is green (typecheck, lint, unit, build, e2e) and before it is submitted for
+review, self-review it along two axes: **Standards** (does it follow this repo's
+documented conventions?) and **Spec** (does it do what was actually asked?), each in its
+own sub-agent so neither pollutes the other's context, reported separately. Matt Pocock's
+[`code-review` skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md)
+is a good implementation of this.
+
+The default here is to **apply** what such a review finds, optional suggestions included;
+a finding is only escalated (a decision that is the maintainer's) or declined (it is wrong
+on the facts, or a documented standard overrides it), never dropped to keep the diff small.
+
+The skill itself is not committed: skill locations are agent-specific
+(`.claude/skills/`, `.cline/skills/`, `.agents/skills/`, and so on), so it belongs in each
+contributor's own agent environment rather than in this repo's source control.
+
 ## Vocabulary
 
 `CONTEXT.md` holds the shared domain vocabulary; read it before working here and use

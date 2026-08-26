@@ -17,12 +17,13 @@ lesson / topic.
   arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer** (`md.ts`) for host
   prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer (`quiz.ts`),
   the matching engine (`matching.ts` + `shuffle.ts`), the shared scene factory
-  (`interactive-scene.ts` + `plane-scene.ts`), and the `SceneApi` / `QuestionDefinition`
-  contract.
-- **One lesson, five questions** — _Linear algebra, Lesson 1_ ship in one catalogue entry:
-  three custom manim interactives (`drag-vector`, `add-vectors`, `scaled-vector`) plus a
-  **multiple-choice** ("adding two vectors") and a **matching** item, the latter two as pure
-  data the shell renders and grades.
+  (`interactive-scene.ts` + `plane-scene.ts` + `drag-target-scene.ts`), and the `SceneApi` /
+  `QuestionDefinition` contract.
+- **Two lessons, eleven questions** — _Linear algebra, Lesson 1_ (three custom manim
+  interactives plus a **multiple-choice** and a **matching** item) and _Lesson 2_ (the
+  `drag-linear-combination` interactive plus three multiple-choice — one of them select-all —
+  and two matching items); every non-interactive question is pure data the shell renders
+  and grades.
 - **A lesson-first quiz shell** (Vue 3) — the first page (`/`) lists the shipped lessons
   (`LessonList`); picking one starts a **quiz** (`QuizSession`): questions are asked one at a
   time, grading locks each, an explicit **Next** advances (never backward, no per-question
@@ -75,6 +76,7 @@ src/
     lesson.ts                       the Lesson type (nav/quiz unit)
     interactive-scene.ts            shared scene factory (lifecycle + dev hook)
     plane-scene.ts                  shared vector-plane scene build-head
+    drag-target-scene.ts            shared "drag a vector onto a target" scene
     question.ts                     the SceneApi + QuestionDefinition contract
   catalog.ts                        the lesson catalogue (LESSONS)
   components/
@@ -90,6 +92,13 @@ src/
       scaled-vector/                interactive: drag the scaled vector -2.5v
       matching/                     data: match the character to their view of vectors
       vector-addition/              data: multiple-choice vector addition
+    lesson-2/
+      key-terms/                    data: match span / basis / scalar / linear combination
+      unit-vector-combination/      data: multiple-choice combination of î and ĵ
+      linear-combinations/          data: multiple-choice, select all that apply
+      drag-linear-combination/      interactive: drag the combination -v - 2w
+      span-shapes/                  data: match vector pairs to their span's shape
+      linear-independence/          data: multiple-choice linear independence
   App.vue                           the Vue 3 shell (mode hub: lessons / quiz / dev browse)
 tests/                              unit tests
 e2e/                                browser parity tests
@@ -116,11 +125,18 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   The shell mounts `api = question.mount(container)`, renders UI purely from
   `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Scenes are
   built through the shared factory (`src/lib/interactive-scene.ts`), so a contributor writes
-  only the per-question build / grade / dev probes.
+  only the per-question build / grade / dev probes. Every shipped interactive is a
+  drag-a-vector-onto-a-target scene, so all four go one layer higher and use
+  `src/lib/drag-target-scene.ts`: it owns the draggable dot, the trailing arrow, the hugging
+  label, snap-on-release, the margin check, and the reveal choreography (consume or recolor
+  the answer, draw the green target arrow, migrate the label), leaving each question only its
+  parameters plus a `decorate` hook (fixed inputs) and a `reveal` hook (its own hints).
 
 - **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
-  (`options[].isCorrect`; `matchPairs` as the correct pairing). The host renders the widgets
-  and grades against the data; no renderer lives in the module.
+  (`options[].isCorrect`; `matchPairs` as the correct pairing). A multiple-choice question
+  with `selection: 'multiple'` is a "select all that apply" item, graded against the whole
+  set of correct options. The host renders the widgets and grades against the data; no
+  renderer lives in the module.
 
 For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`) and
 presents a typed `explanation` (prose, or a `video` embed the shell builds), so question

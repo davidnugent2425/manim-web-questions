@@ -7,7 +7,7 @@ surface. In quiz mode it locks after grading (no reset); in dev single-question 
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { InteractiveQuestion, QuestionDefinition, SceneApi, SceneState } from '@/lib/question';
 import { renderMarkdown } from '@/lib/md';
-import { gradeMatching, gradeMultipleChoice } from '@/lib/text-grade';
+import { gradeMatching, gradeMultipleChoice, gradeMultiSelect } from '@/lib/text-grade';
 import { createMatchingEngine } from '@/lib/matching';
 import MatchingWidget from './MatchingWidget.vue';
 
@@ -29,7 +29,24 @@ const api = ref<SceneApi | null>(null);
 const sceneState = ref<SceneState>({ kind: 'idle' });
 
 // --- Text-question state (multiple-choice / matching) ---
-const selectedOption = ref<number | null>(null);
+// One state for both flavours: the chosen option indexes. Single-select simply replaces
+// that set with the clicked option, "select all that apply" toggles within it.
+const selectedOptions = ref<number[]>([]);
+const isMultiSelect = computed(
+  () => props.question.type === 'multiple-choice' && props.question.selection === 'multiple',
+);
+
+const isOptionSelected = (idx: number): boolean => selectedOptions.value.includes(idx);
+
+const pickOption = (idx: number): void => {
+  if (!isMultiSelect.value) {
+    selectedOptions.value = [idx];
+    return;
+  }
+  selectedOptions.value = selectedOptions.value.includes(idx)
+    ? selectedOptions.value.filter((i) => i !== idx)
+    : [...selectedOptions.value, idx];
+};
 
 // Matching: a pure per-question click-to-pair engine whose shuffled state we wrap
 // reactively. The widget renders/controls the two tile columns; the panel reads
@@ -70,7 +87,9 @@ onBeforeUnmount(() => api.value?.dispose());
 const canCheck = computed<boolean>(() => {
   if (sceneState.value.kind === 'graded') return false; // locked after grading
   const q = props.question;
-  if (q.type === 'multiple-choice') return selectedOption.value !== null;
+  if (q.type === 'multiple-choice') {
+    return selectedOptions.value.length > 0;
+  }
   if (q.type === 'matching') {
     const m = matcher.value;
     return m !== null && m.matchingEngine.allMatched(m.matchingState);
@@ -88,7 +107,9 @@ const checkAnswer = (): void => {
     return;
   }
   if (q.type === 'multiple-choice') {
-    const result = gradeMultipleChoice(selectedOption.value, q.options);
+    const result = isMultiSelect.value
+      ? gradeMultiSelect(selectedOptions.value, q.options)
+      : gradeMultipleChoice(selectedOptions.value[0] ?? null, q.options);
     sceneState.value = { kind: 'graded', result };
     emit('grade', result.ok);
     return;
@@ -109,7 +130,7 @@ const reset = (): void => {
     if (m) m.matchingEngine.reset(m.matchingState);
     sceneState.value = { kind: 'idle' };
   } else {
-    selectedOption.value = null;
+    selectedOptions.value = [];
     sceneState.value = { kind: 'idle' };
   }
 };
@@ -131,16 +152,24 @@ const reset = (): void => {
     ></div>
 
     <!-- Multiple-choice: options are data; the host renders + grades them. -->
-    <ul v-else-if="question.type === 'multiple-choice'" class="options" data-test="options">
+    <ul
+      v-else-if="question.type === 'multiple-choice'"
+      class="options"
+      data-test="options"
+      :data-selection="isMultiSelect ? 'multiple' : 'single'"
+    >
+      <li v-if="isMultiSelect" class="options-hint" data-test="options-hint">
+        Select all that apply
+      </li>
       <li v-for="(opt, idx) in question.options" :key="idx">
         <button
           type="button"
           class="option"
-          :class="{ selected: selectedOption === idx }"
+          :class="{ selected: isOptionSelected(idx) }"
           :data-test="opt.isCorrect ? 'option-correct' : 'option-wrong'"
           :data-option-index="idx"
           :disabled="graded"
-          @click="selectedOption = idx"
+          @click="pickOption(idx)"
           v-html="renderMarkdown(opt.text)"
         ></button>
       </li>
@@ -252,6 +281,12 @@ h2 {
   max-width: 620px;
   margin: 0 auto 14px;
   padding: 0;
+}
+
+.options-hint {
+  font-size: 13px;
+  color: #8a97a8;
+  text-align: left;
 }
 
 .option {

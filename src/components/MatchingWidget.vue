@@ -1,11 +1,12 @@
 /* Two-column matching tiles: the left and right columns are independently shuffled (their orders
 come from the matching engine) and the user pairs them by clicking a left tile then a right tile.
-This is a presentational binding over the pure matching engine — the parent (QuestionPanel) owns the
-engine + reactive state and passes selection/orders in, receiving clicks back via the `left`/`right`
-events. Matched tiles share an accent; the selected left tile is highlighted; a graded question
-disables the tiles. */
+Tile labels are rendered as markdown + LaTeX (a pair may be a matrix). This is a presentational
+binding over the pure matching engine — the parent (QuestionPanel) owns the engine + reactive state
+and passes selection/orders in, receiving clicks back via the `left`/`right` events. Matched tiles
+share an accent; the selected left tile is highlighted; a graded question disables the tiles. */
 <script setup lang="ts">
 import { computed } from 'vue';
+import { renderMarkdown } from '@/lib/md';
 
 const props = defineProps<{
   pairs: readonly { left: string; right: string }[];
@@ -46,9 +47,8 @@ const isPaired = (left: number): boolean => props.selection.has(left);
           :data-test="`match-left-${tile.pairIndex}`"
           :disabled="disabled"
           @click="emit('left', tile.pairIndex)"
-        >
-          {{ tile.text }}
-        </button>
+          v-html="renderMarkdown(tile.text)"
+        ></button>
       </li>
     </ul>
 
@@ -61,9 +61,8 @@ const isPaired = (left: number): boolean => props.selection.has(left);
           :data-test="`match-right-${tile.pairIndex}`"
           :disabled="disabled"
           @click="emit('right', tile.pairIndex)"
-        >
-          {{ tile.text }}
-        </button>
+          v-html="renderMarkdown(tile.text)"
+        ></button>
       </li>
     </ul>
   </div>
@@ -98,6 +97,12 @@ const isPaired = (left: number): boolean => props.selection.has(left);
   font-size: 14px;
   text-align: center;
   cursor: pointer;
+}
+
+/* Tile text is rendered content (markdown + KaTeX), so a tile whose label is a matrix or
+   other maths reads the same as the prompt; paragraphs inside a tile carry no margin. */
+.tile :deep(p) {
+  margin: 0;
 }
 
 .tile:hover {

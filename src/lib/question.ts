@@ -78,9 +78,14 @@ export interface InteractiveQuestion extends QuestionIdentity, QuestionContent {
   readonly mount: QuestionMount;
 }
 
-/** A single-select multiple-choice question; correctness lives with the data. */
+/**
+ * A multiple-choice question; correctness lives with the data. `selection` says how many
+ * options an answer carries: `'single'` (the default) picks exactly one, `'multiple'` is a
+ * "select all that apply" item graded against the whole set of correct options.
+ */
 export interface MultipleChoiceQuestion extends QuestionIdentity, QuestionContent {
   readonly type: 'multiple-choice';
+  readonly selection?: 'single' | 'multiple';
   readonly options: readonly { readonly text: string; readonly isCorrect: boolean }[];
 }
 

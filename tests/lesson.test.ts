@@ -7,12 +7,15 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
 
 describe('lesson catalogue shape', () => {
-  it('currently holds the single linear-algebra lesson-1', () => {
-    expect(LESSONS).toHaveLength(1);
+  it('currently holds the two linear-algebra lessons in order', () => {
+    expect(LESSONS).toHaveLength(2);
     expect(LESSONS[0].id).toBe('linear-algebra/lesson-1');
     expect(LESSONS[0].title).toBe('Vectors');
     // lesson-1 belongs to the linear-algebra topic (a solo lesson would omit `topic`).
     expect(LESSONS[0].topic).toBe('linear-algebra');
+    expect(LESSONS[1].id).toBe('linear-algebra/lesson-2');
+    expect(LESSONS[1].title).toBe('Linear combinations, span, and basis vectors');
+    expect(LESSONS[1].topic).toBe('linear-algebra');
   });
 
   it('lesson ids are unique and every lesson carries at least one question', () => {
@@ -40,6 +43,18 @@ describe('lesson catalogue shape', () => {
       'matching',
       'multiple-choice',
       'interactive',
+    ]);
+  });
+
+  it('lesson-2 wraps the six questions in lesson order', () => {
+    expect(LESSONS[1].questions).toHaveLength(6);
+    expect(LESSONS[1].questions.map((q) => q.type)).toEqual([
+      'matching',
+      'multiple-choice',
+      'multiple-choice',
+      'interactive',
+      'matching',
+      'multiple-choice',
     ]);
   });
 });

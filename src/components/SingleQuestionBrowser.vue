@@ -11,7 +11,9 @@ const emit = defineEmits<{
   exit: [];
 }>();
 
-const questions = LESSONS.flatMap((lesson) => lesson.questions);
+const questions: readonly QuestionDefinition[] = LESSONS.flatMap(
+  (lesson): readonly QuestionDefinition[] => lesson.questions,
+);
 const currentId = ref<string>(questions[0].id);
 const current = computed<QuestionDefinition>(
   () => questions.find((q) => q.id === currentId.value) ?? questions[0],

@@ -1,276 +1,133 @@
 // ScaledVector — "drag the blue vector -2.5·v into the correct position". A fixed input
-// v = (2,1) is drawn; the user places the blue dot where -2.5·v lands (-5,-2.5). Composed
-// ENTIRELY from the shared kit: scene-local logic is limited to per-question parameters
-// (v, the scale, the target, layout) and the mount lifecycle supplied to the shared
-// scene factory.
-import {
-  Arrow,
-  Dot,
-  MathTex,
-  makeDraggable,
-  UP,
-  type Draggable,
-  type NumberPlane,
-  type Scene,
-  type Vector3Tuple,
-} from 'manim-web';
+// v = (2,1) is drawn; the user places the blue dot where -2.5·v lands (-5,-2.5). The
+// draggable answer, the grading, and the reveal choreography come from the shared
+// drag-target scene; what is left here is this question's parameters, its single input,
+// and the faded decomposition hints.
+import { Arrow, Dot, UP, type Vector3Tuple } from 'manim-web';
 import { ARROW, FONT, PALETTE } from '@/lib/theme';
-import { addGrabForgiveness } from '@/lib/grab';
-import { createArrow, retargetArrow } from '@/lib/arrow';
+import { createArrow } from '@/lib/arrow';
+import type { Point2 } from '@/lib/coords';
 import { renderMathTex } from '@/lib/mathtex';
-import { snapPoint } from '@/lib/snapping';
-import { withinMargin } from '@/lib/grade';
-import { defineQuestion, type GradeResult } from '@/lib/question';
-import { createInteractiveScene, type SceneCtx } from '@/lib/interactive-scene';
-import { colorOf, vectorProbes } from '@/lib/vector-probes';
-import { createVectorPlaneScene } from '@/lib/plane-scene';
+import { defineQuestion } from '@/lib/question';
+import {
+  HINT_LABEL_OPACITY,
+  createDragTargetScene,
+  type DragTargetCtx,
+} from '@/lib/drag-target-scene';
+import { colorOf } from '@/lib/vector-probes';
 
 // --- Per-question parameters (mirror the original scene) ---
 const V: [number, number] = [2, 1]; // v̂, yellow
 const SCALE = -2.5;
 const CORRECT: [number, number] = [V[0] * SCALE, V[1] * SCALE]; // (-5,-2.5)
 const START: [number, number] = [-1, 2]; // intentionally incorrect starting point
-const GRID = 0.5; // snap grid step
-const MARGIN = 0.37; // tolerance in grid units (a 0.17 dot-radius tolerance + 0.2 slack)
-const RANGE = 6; // clamp the dot to ±RANGE
-const DOT_MARGIN = 0.17; // dot sized to the on-screen width of 0.17 grid units
-const DRAG_FORGIVENESS = 0.5; // grab within 0.5 world units of the dot
 const HINT_OPACITY = 0.3; // faded decomposition hints (a 70%-transparent yellow fill)
-const HINT_LABEL_OPACITY = 0.7;
 const LABEL_LEFT = 0.9; // -2.5v label sits left of the dot (when x >= -4)
 const LABEL_DOWN = 0.8; // ... and below it when the dot is far-left (x < -4)
+const LABEL_FAR_LEFT = -4; // the x below which the label moves under the dot
 const LABEL_DOWN_BUFF = 0.5; // migrated -2.5v label sits 0.5 world below the correct tip
 const HINT_LABEL_UP = 0.5; // decomposition labels float 0.5 above their segment midpoints
+const V_LABEL_BUFF = 0.1; // v's label sits just above the input dot
 const LATEX_V = '\\vec{v} = \\left[ \\begin{matrix} 2 \\\\ 1 \\end{matrix} \\right]';
 const LATEX_SCALED = '-2.5 \\vec{v}';
 const LATEX_MINUS_ONE = '-1\\vec{v}';
 const LATEX_MINUS_HALF = '-0.5\\vec{v}';
+/** -2.5v decomposed into -1v, -1v, -0.5v: three segments chaining the scale out. */
+const HINT_SEGMENTS: readonly {
+  readonly from: [number, number];
+  readonly delta: [number, number];
+  readonly latex: string;
+  readonly labelNudgeX: number;
+}[] = [
+  { from: [0, 0], delta: [-2, -1], latex: LATEX_MINUS_ONE, labelNudgeX: 0 },
+  { from: [-2, -1], delta: [-2, -1], latex: LATEX_MINUS_ONE, labelNudgeX: 0 },
+  { from: [-4, -2], delta: [-1, -0.5], latex: LATEX_MINUS_HALF, labelNudgeX: -0.2 },
+];
 
-interface ScaledVectorCtx extends SceneCtx {
-  scene: Scene | null;
-  dragger: Draggable | null;
-  plane: NumberPlane | null;
+interface Input {
   vDot: Dot | null;
   vArrow: Arrow | null;
-  scaledDot: Dot | null;
-  scaledArrow: Arrow | null;
-  scaledLabel: MathTex | null;
-  hintCount: number; // number of yellow decomposition hint arrows (0 -> 3 on grade)
-  /** False after a correct answer removes the user's scaled dot + arrow. */
-  scaledVisible: boolean;
+  hintCount: number; // yellow decomposition hint arrows (0 -> 3 on grade)
 }
-
-const scaledEnd = (ctx: ScaledVectorCtx): Vector3Tuple => {
-  const p = ctx.scaledDot?.position;
-  return p ? [p.x, p.y, 0] : [0, 0, 0];
-};
 
 // The -2.5v label hugs the dot: LEFT normally, DOWN once the dot is far-left so the
 // label doesn't run off into the negative-x edge.
-const positionScaledLabel = (ctx: ScaledVectorCtx): void => {
-  const d = ctx.scaledDot;
-  const l = ctx.scaledLabel;
-  if (!d || !l) return;
-  l.moveTo(
-    d.position.x < -4
-      ? [d.position.x, d.position.y - LABEL_DOWN, 0]
-      : [d.position.x - LABEL_LEFT, d.position.y, 0],
-  );
-};
+const scaledLabelPoint = (dot: Point2): Vector3Tuple =>
+  dot.x < LABEL_FAR_LEFT ? [dot.x, dot.y - LABEL_DOWN, 0] : [dot.x - LABEL_LEFT, dot.y, 0];
 
-const createScaledVector = createInteractiveScene<ScaledVectorCtx>({
-  createCtx: () => ({
-    scene: null,
-    dragger: null,
-    plane: null,
-    vDot: null,
-    vArrow: null,
-    scaledDot: null,
-    scaledArrow: null,
-    scaledLabel: null,
-    hintCount: 0,
-    scaledVisible: true,
-  }),
+const createScaledVector = createDragTargetScene<Input>({
+  question: 'scaled-vector',
+  target: CORRECT,
+  start: START,
+  labelLatex: LATEX_SCALED,
+  labelPoint: scaledLabelPoint,
+  gradedLabelPoint: (tip): Vector3Tuple => [tip[0], tip[1] - LABEL_DOWN_BUFF, 0],
+  wrongFeedback: ['Not quite.', 'The green arrow shows the target vector.'],
+  createExtra: () => ({ vDot: null, vArrow: null, hintCount: 0 }),
 
-  build: async (ctx, container, epoch) => {
-    const token = epoch.begin();
-    const setup = await createVectorPlaneScene(container, epoch, token);
-    if (!setup) return; // superseded by a newer reset/dispose/switch
-    const { scene, plane, origin } = setup;
-    ctx.scene = scene;
-    ctx.plane = plane;
-
-    const dotRadius = plane.c2p(DOT_MARGIN, 0)[0] - plane.c2p(0, 0)[0];
-
-    // The fixed input vector v from the origin (drawn before the interactive scaled dot).
-    ctx.vDot = new Dot({
+  decorate: async (ctx, { scene, plane, origin, dotRadius, isCurrent }) => {
+    // The fixed input vector v from the origin, dotted at its tip.
+    ctx.extra.vDot = new Dot({
       point: plane.c2p(V[0], V[1]),
       radius: dotRadius,
       color: PALETTE.yellow,
       fillOpacity: 1,
     });
-    ctx.vArrow = createArrow(origin, plane.c2p(V[0], V[1]), ARROW, PALETTE.yellow);
+    ctx.extra.vArrow = createArrow(origin, plane.c2p(V[0], V[1]), ARROW, PALETTE.yellow);
 
     const vLabel = await renderMathTex({
       latex: LATEX_V,
       color: PALETTE.yellow,
       fontSize: FONT.vector,
     });
-    if (!epoch.isCurrent(token)) return;
-    vLabel.nextTo(ctx.vDot, UP, 0.1);
-
-    // The draggable -2.5v vector: a blue dot with a wider invisible grab area.
-    ctx.scaledDot = new Dot({
-      point: plane.c2p(START[0], START[1]),
-      radius: dotRadius,
-      color: PALETTE.vector,
-      fillOpacity: 1,
-    });
-    addGrabForgiveness(ctx.scaledDot, dotRadius, DRAG_FORGIVENESS);
-
-    ctx.scaledArrow = createArrow(origin, scaledEnd(ctx));
-    ctx.scaledLabel = await renderMathTex({
-      latex: LATEX_SCALED,
-      color: PALETTE.vector,
-      fontSize: FONT.vector,
-    });
-    if (!epoch.isCurrent(token)) return;
-    positionScaledLabel(ctx);
-
-    scene.add(ctx.vDot, ctx.vArrow, vLabel, ctx.scaledDot, ctx.scaledArrow, ctx.scaledLabel);
-    scene.render();
-
-    // No implicit render loop in a static scene: rebuild the arrow + label to track the
-    // dot inside onDrag/onDragEnd. putStartAndEndOn (NOT become) so the arrowhead moves.
-    const track = (): void => {
-      retargetArrow(ctx.scaledArrow!, origin, scaledEnd(ctx));
-      positionScaledLabel(ctx);
-    };
-
-    ctx.dragger = makeDraggable(ctx.scaledDot, scene, {
-      constrainX: [-RANGE, RANGE],
-      constrainY: [-RANGE, RANGE],
-      onDrag: (): void => {
-        track();
-      },
-      onDragEnd: (): void => {
-        const [gx, gy] = plane.pointToCoords(scaledEnd(ctx));
-        const [sx, sy] = snapPoint(gx, gy, { grid: GRID, range: RANGE });
-        ctx.scaledDot!.moveTo(plane.c2p(sx, sy));
-        track();
-        scene.render();
-      },
-    });
+    if (!isCurrent()) return;
+    vLabel.nextTo(ctx.extra.vDot, UP, V_LABEL_BUFF);
+    scene.add(ctx.extra.vDot, ctx.extra.vArrow, vLabel);
   },
 
-  grade: (ctx): GradeResult => {
-    if (!ctx.scene || !ctx.plane || !ctx.scaledDot || !ctx.scaledArrow || !ctx.scaledLabel) {
-      // Scene still building (async, e.g. the instant after reset/mount) — fail safe
-      // instead of dereferencing a not-yet-built draggable.
-      return { ok: false, feedback: ['Loading — check again in a moment.'] };
-    }
-    const { plane, scaledDot, scaledArrow, scaledLabel } = ctx;
-
-    const [gx, gy] = plane.pointToCoords(scaledEnd(ctx));
-    const ok = withinMargin({ x: gx, y: gy }, { x: CORRECT[0], y: CORRECT[1] }, MARGIN);
-
-    // Stop interaction and lock the scaled vector in place.
-    ctx.dragger?.disable();
-
-    // On a correct answer the user's scaled vector is consumed; otherwise it stays where
-    // dropped, recolored red.
-    const origin = plane.c2p(0, 0);
-    if (ok) {
-      ctx.scaledVisible = false;
-      ctx.scene.remove(scaledDot, scaledArrow);
-    } else {
-      scaledDot.setColor(PALETTE.wrong);
-      scaledArrow.setColor(PALETTE.wrong);
-    }
-
-    // Decompose -2.5v into -1v, -1v, -0.5v and draw the faded yellow hint arrows: three
-    // segments (0,0)->(-2,-1)->(-4,-2)->(-5,-2.5) chaining the scale out.
-    const segmentStarts: Array<[number, number]> = [
-      [0, 0],
-      [-2, -1],
-      [-4, -2],
-    ];
-    const hintLabels = [LATEX_MINUS_ONE, LATEX_MINUS_ONE, LATEX_MINUS_HALF];
-    ctx.scene.add(
-      ...segmentStarts.map(([sx, sy], i) =>
+  reveal: (ctx, { scene, plane }) => {
+    scene.add(
+      ...HINT_SEGMENTS.map((segment) =>
         createArrow(
-          plane.c2p(sx, sy),
-          plane.c2p(sx + (i < 2 ? -2 : -1), sy + (i < 2 ? -1 : -0.5)),
+          plane.c2p(segment.from[0], segment.from[1]),
+          plane.c2p(segment.from[0] + segment.delta[0], segment.from[1] + segment.delta[1]),
           ARROW,
           PALETTE.yellow,
         ).setStrokeOpacity(HINT_OPACITY),
       ),
     );
-    ctx.hintCount = 3;
-    for (let i = 0; i < segmentStarts.length; i++) {
-      const [sx, sy] = segmentStarts[i];
-      const [dx, dy] = i < 2 ? [-2, -1] : [-1, -0.5];
-      const midX = sx + dx / 2;
-      const midY = sy + dy / 2;
+    ctx.extra.hintCount = HINT_SEGMENTS.length;
+
+    for (const segment of HINT_SEGMENTS) {
+      const mid = plane.c2p(
+        segment.from[0] + segment.delta[0] / 2,
+        segment.from[1] + segment.delta[1] / 2,
+      );
       void renderMathTex({
-        latex: hintLabels[i],
+        latex: segment.latex,
         color: PALETTE.yellow,
         fontSize: FONT.component,
       }).then((label) => {
-        // Faded like the reference (`YELLOW.withTransparency(0.7)`) but a touch fainter
-        // than the hint arrows, since filled text reads stronger than a stroked line at
-        // the same opacity.
         label.setFillOpacity(HINT_LABEL_OPACITY);
-        label.moveTo([
-          plane.c2p(midX, midY)[0] + (i === 2 ? -0.2 : 0),
-          plane.c2p(midX, midY)[1] + HINT_LABEL_UP,
-          0,
-        ]);
-        ctx.scene!.add(label);
-        ctx.scene!.render();
+        label.moveTo([mid[0] + segment.labelNudgeX, mid[1] + HINT_LABEL_UP, 0]);
+        ctx.scene?.add(label);
+        ctx.scene?.render();
       });
     }
-
-    // The full green target arrow.
-    const cEnd = plane.c2p(CORRECT[0], CORRECT[1]);
-    ctx.scene.add(createArrow(origin, cEnd, ARROW, PALETTE.correct));
-
-    // The -2.5v label always migrates to the correct target and turns green.
-    scaledLabel.setColor(PALETTE.correct);
-    scaledLabel.moveTo([cEnd[0], cEnd[1] - LABEL_DOWN_BUFF, 0]);
-
-    ctx.scene.render();
-
-    return {
-      ok,
-      correct: [...CORRECT],
-      feedback: ok ? ['Correct!'] : ['Not quite.', 'The green arrow shows the target vector.'],
-    };
   },
 
-  teardown: (ctx) => {
-    ctx.plane = null;
-    ctx.vDot = ctx.vArrow = null;
-    ctx.scaledDot = ctx.scaledArrow = ctx.scaledLabel = null;
-    ctx.hintCount = 0;
-    ctx.scaledVisible = true;
+  resetExtra: (extra) => {
+    extra.vDot = extra.vArrow = null;
+    extra.hintCount = 0;
   },
 
-  devHook: (ctx) => ({
-    question: 'scaled-vector',
-    ...vectorProbes(() => ({
-      plane: ctx.plane,
-      scene: ctx.scene,
-      dot: ctx.scaledDot,
-      arrow: ctx.scaledArrow,
-      label: ctx.scaledLabel,
-      correctEnd: () => (ctx.plane ? ctx.plane.c2p(CORRECT[0], CORRECT[1]) : null),
-    })),
-    vectorVisible: () => ctx.scaledVisible,
+  probes: (ctx: DragTargetCtx<Input>) => ({
     inputGridVectors: () =>
-      ctx.vArrow && ctx.plane ? { v: ctx.plane.pointToCoords([...ctx.vArrow.getEnd()]) } : null,
-    inputVectorColors: () => (ctx.vArrow ? { v: String(colorOf(ctx.vArrow)) } : null),
-    hintArrowCount: () => ctx.hintCount,
+      ctx.extra.vArrow && ctx.plane
+        ? { v: ctx.plane.pointToCoords([...ctx.extra.vArrow.getEnd()]) }
+        : null,
+    inputVectorColors: () => (ctx.extra.vArrow ? { v: String(colorOf(ctx.extra.vArrow)) } : null),
+    hintArrowCount: () => ctx.extra.hintCount,
   }),
 });
 
