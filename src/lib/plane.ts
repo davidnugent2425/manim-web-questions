@@ -9,11 +9,12 @@ export interface PlaneConfig {
    * is clipped at the frame border rather than visibly ending mid-frame. */
   readonly xLength: number;
   readonly yLength: number;
+  readonly includeTicks?: boolean;
 }
 
 /**
  * NumberPlane styled to the faithful 3b1b look: BLUE_D grid lines, a faded 0.5
- * sub-grid, LIGHT_GREY axes with tick marks, and axes that overrun the visible frame.
+ * sub-grid, LIGHT_GREY axes with optional tick marks, and axes that overrun the visible frame.
  */
 export const createNumberPlane = (cfg: PlaneConfig): NumberPlane => {
   const opts: NumberPlaneOptions = {
@@ -28,7 +29,11 @@ export const createNumberPlane = (cfg: PlaneConfig): NumberPlane => {
       strokeWidth: FADED_GRID.stroke,
       opacity: FADED_GRID.opacity,
     },
-    axisConfig: { color: PALETTE.axis, includeTicks: true, tickSize: 0.12 },
+    axisConfig: {
+      color: PALETTE.axis,
+      includeTicks: cfg.includeTicks ?? true,
+      tickSize: 0.12,
+    },
   };
   return new NumberPlane(opts);
 };

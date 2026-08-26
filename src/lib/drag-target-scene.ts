@@ -45,12 +45,14 @@ export interface DragTargetCtx<Extra> extends SceneCtx {
   scene: Scene | null;
   dragger: Draggable | null;
   plane: NumberPlane | null;
-  /** The user's draggable answer dot, the arrow tailing it, and its floating label. */
+  /** The user's draggable answer dot, optional tailing arrow, and floating label. */
   dot: Dot | null;
   arrow: Arrow | null;
   label: MathTex | null;
-  /** False after a correct answer consumes the user's dot + arrow. */
+  /** False after a correct answer consumes the user's dot and optional arrow. */
   answerVisible: boolean;
+  /** The answer position used for the latest reveal, if grading has happened. */
+  revealed: readonly [number, number] | null;
   extra: Extra;
 }
 
@@ -82,6 +84,12 @@ export interface DragTargetSpec<Extra> {
   start: readonly [number, number];
   /** Tolerance in grid units; defaults to the shared MARGIN. */
   margin?: number;
+  /** Accept open-ended answers with a predicate instead of the exact target. */
+  accept?(v: readonly [number, number]): boolean;
+  /** Constrain the draggable answer to the x-axis. */
+  axis?: 'x';
+  /** Whether to show the arrow tailing the draggable answer. */
+  arrow?: boolean;
   /** The label that hugs the draggable dot, and where it sits relative to it. */
   labelLatex: string;
   labelPoint(dot: Point2): Vector3Tuple;
@@ -108,6 +116,17 @@ const answerEnd = <Extra>(ctx: DragTargetCtx<Extra>): Vector3Tuple => {
 
 export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): QuestionMount => {
   const margin = spec.margin ?? MARGIN;
+  const constrainY: [number, number] = spec.axis === 'x' ? [0, 0] : [-RANGE, RANGE];
+  const snapY = spec.axis === 'x' ? 0 : undefined;
+  const snapAnswer = (gx: number, gy: number): readonly [number, number] =>
+    snapPoint(gx, snapY ?? gy, {
+      grid: GRID,
+      range: RANGE,
+    });
+  const createAnswerArrow =
+    spec.arrow === false
+      ? (): Arrow | null => null
+      : (origin: Vector3Tuple, end: Vector3Tuple): Arrow => createArrow(origin, end);
 
   return createInteractiveScene<DragTargetCtx<Extra>>({
     createCtx: () => ({
@@ -118,6 +137,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       arrow: null,
       label: null,
       answerVisible: true,
+      revealed: null,
       extra: spec.createExtra(),
     }),
 
@@ -147,7 +167,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       });
       addGrabForgiveness(ctx.dot, dotRadius, DRAG_FORGIVENESS);
 
-      ctx.arrow = createArrow(origin, answerEnd(ctx));
+      ctx.arrow = createAnswerArrow(origin, answerEnd(ctx));
       ctx.label = await renderMathTex({
         latex: spec.labelLatex,
         color: PALETTE.vector,
@@ -162,22 +182,22 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       // No implicit render loop in a static scene: rebuild the arrow + label to track the
       // dot inside onDrag/onDragEnd. putStartAndEndOn (NOT become) so the arrowhead moves.
       const track = (): void => {
-        retargetArrow(ctx.arrow!, origin, answerEnd(ctx));
+        if (ctx.arrow) retargetArrow(ctx.arrow, origin, answerEnd(ctx));
         ctx.label!.moveTo(spec.labelPoint(ctx.dot!.position));
       };
 
-      scene.add(ctx.dot, ctx.arrow, ctx.label);
+      scene.add(ctx.dot, ...(ctx.arrow ? [ctx.arrow] : []), ctx.label);
       scene.render();
 
       ctx.dragger = makeDraggable(ctx.dot, scene, {
         constrainX: [-RANGE, RANGE],
-        constrainY: [-RANGE, RANGE],
+        constrainY,
         onDrag: (): void => {
           track();
         },
         onDragEnd: (): void => {
           const [gx, gy] = plane.pointToCoords(answerEnd(ctx));
-          const [sx, sy] = snapPoint(gx, gy, { grid: GRID, range: RANGE });
+          const [sx, sy] = snapAnswer(gx, gy);
           ctx.dot!.moveTo(plane.c2p(sx, sy));
           track();
           scene.render();
@@ -186,20 +206,25 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
     },
 
     grade: (ctx): GradeResult => {
-      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.arrow || !ctx.label) return NOT_BUILT;
+      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.label) return NOT_BUILT;
       const { scene, plane, dot, arrow, label } = ctx;
 
       const [gx, gy] = plane.pointToCoords(answerEnd(ctx));
-      const ok = withinMargin({ x: gx, y: gy }, { x: spec.target[0], y: spec.target[1] }, margin);
+      const answer: readonly [number, number] = [gx, gy];
+      const ok = spec.accept
+        ? spec.accept(answer)
+        : withinMargin({ x: gx, y: gy }, { x: spec.target[0], y: spec.target[1] }, margin);
+      const revealed: readonly [number, number] = ok && spec.accept ? answer : spec.target;
+      ctx.revealed = revealed;
 
       // Stop interaction and lock the answer vector in place.
       ctx.dragger?.disable();
 
       ctx.answerVisible = !ok;
-      consumeOrRedden(scene, ok, dot, arrow);
+      consumeOrRedden(scene, ok, dot, arrow ?? undefined);
 
       const origin = plane.c2p(0, 0);
-      const correctTip = plane.c2p(spec.target[0], spec.target[1]);
+      const correctTip = plane.c2p(revealed[0], revealed[1]);
       spec.reveal?.(ctx, { scene, plane, origin, correctTip, ok });
 
       scene.add(createArrow(origin, correctTip, undefined, PALETTE.correct));
@@ -210,7 +235,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
 
       return {
         ok,
-        correct: [...spec.target],
+        correct: [...revealed],
         feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
@@ -219,6 +244,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       ctx.plane = null;
       ctx.dot = ctx.arrow = ctx.label = null;
       ctx.answerVisible = true;
+      ctx.revealed = null;
       spec.resetExtra?.(ctx.extra);
     },
 
@@ -233,6 +259,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
         correctEnd: () => (ctx.plane ? ctx.plane.c2p(spec.target[0], spec.target[1]) : null),
       })),
       vectorVisible: () => ctx.answerVisible,
+      revealedGrid: () => ctx.revealed,
       ...spec.probes?.(ctx),
     }),
   });

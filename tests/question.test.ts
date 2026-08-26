@@ -6,6 +6,7 @@
 // re-derived from the module under test.
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
+import { renderMarkdown } from '../src/lib/md';
 
 const questions = LESSONS[0].questions;
 import type {
@@ -94,6 +95,77 @@ describe('multiple-choice question (lesson-1 vector addition)', () => {
     expect(q.explanation).toEqual({
       kind: 'video',
       videoUrl: 'https://www.youtube.com/embed/fNk_zzaMoSs?start=363&end=415',
+      label: 'The video will begin at the section relevant to the answer:',
+    });
+  });
+});
+
+describe('lesson-6 figure question', () => {
+  it('carries the scaled-area figure and source answer data', () => {
+    const q = LESSONS[4].questions[2] as MultipleChoiceQuestion;
+    expect(q.id).toBe('linear-algebra/lesson-6/scaled-area');
+    expect(q.title).toBe('Area after a transformation');
+    expect(q.figure).toMatchObject({
+      kind: 'image',
+      alt: 'A parallelogram spanned by the unit vertical vector and a vector with vertical component y',
+    });
+    expect(q.options[0]).toEqual({ text: '$3x$', isCorrect: true });
+    expect(q.options[1]).toEqual({ text: '$-3x$', isCorrect: false });
+  });
+});
+
+describe('lesson-6 parallelogram interactive', () => {
+  it('carries the corrected construction explanation as one list block', () => {
+    const q = LESSONS[4].questions[0] as InteractiveQuestion;
+    expect(q.id).toBe('linear-algebra/lesson-6/parallelogram-area');
+    expect(q.title).toBe('A parallelogram with area y');
+    expect(q.prompt).toBe(
+      'Drag the corners of the polygon to make a parallelogram which has area equal to $y$',
+    );
+    expect(q.explanation?.kind).toBe('text');
+    if (q.explanation?.kind !== 'text') return;
+    const html = renderMarkdown(q.explanation.text);
+    expect(html.match(/<ul>/g)).toHaveLength(1);
+    expect(html.match(/<li>/g)).toHaveLength(4);
+    expect(q.explanation.text).toContain('bottom movable corner');
+    expect(q.explanation.text).toContain('\\begin{bmatrix} 1 \\\\ 0 \\end{bmatrix}');
+  });
+});
+
+describe('lesson-7 matching question', () => {
+  it('carries rank-to-column-space pairs as data', () => {
+    const q = LESSONS[5].questions[4] as MatchingQuestion;
+    expect(q.id).toBe('linear-algebra/lesson-7/rank-and-column-space');
+    expect(q.matchPairs).toEqual([
+      { left: '$\\text{rank}(A) = 0$', right: 'Dot' },
+      { left: '$\\text{rank}(B) = 1$', right: 'Line' },
+      { left: '$\\text{rank}(C) = 2$', right: 'Plane' },
+    ]);
+  });
+});
+
+describe('lesson-7 list explanation', () => {
+  it('keeps the system-equation steps in one ordered list', () => {
+    const explanation = LESSONS[5].questions[0].explanation;
+    expect(explanation?.kind).toBe('text');
+    if (explanation?.kind !== 'text') return;
+    const html = renderMarkdown(explanation.text);
+    expect(html.match(/<ol>/g)).toHaveLength(1);
+    expect(html.match(/<li>/g)).toHaveLength(3);
+  });
+});
+
+describe('lesson-9 content', () => {
+  it('carries the dot-product matrix equivalent and video explanation', () => {
+    const q = LESSONS[7].questions[4] as MultipleChoiceQuestion;
+    expect(q.id).toBe('linear-algebra/lesson-9/dot-product-as-matrix-product');
+    expect(q.options[0]).toEqual({
+      text: '$\\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix} \\cdot \\begin{bmatrix} 5 \\\\ 4 \\end{bmatrix}$',
+      isCorrect: true,
+    });
+    expect(q.explanation).toEqual({
+      kind: 'video',
+      videoUrl: 'https://www.youtube.com/embed/LyGKycYT2v0?start=709&end=727',
       label: 'The video will begin at the section relevant to the answer:',
     });
   });

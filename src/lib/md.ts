@@ -111,6 +111,20 @@ export const renderMarkdown = (src: string): string => {
       out.push(`<div class="math-block">${renderTex(tex, true)}</div>`);
       continue;
     }
+    if (first.startsWith('- ')) {
+      out.push(
+        `<ul>${block
+          .map((line) => `<li>${renderInline(line.startsWith('- ') ? line.slice(2) : line)}</li>`)
+          .join('')}</ul>`,
+      );
+      continue;
+    }
+    if (/^\d+\.\s/.test(first)) {
+      out.push(
+        `<ol>${block.map((line) => `<li>${renderInline(line.replace(/^\d+\.\s/, ''))}</li>`).join('')}</ol>`,
+      );
+      continue;
+    }
     out.push(`<p>${renderInline(block.join(' '))}</p>`);
   }
   return out.join('\n');

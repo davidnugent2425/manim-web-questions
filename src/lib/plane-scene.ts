@@ -2,8 +2,8 @@
 //
 // drag-vector, add-vectors, and scaled-vector all open with the same scene construction:
 // a fixed 700x440 canvas pinned to an 8-unit camera frame and a standard vector number
-// plane (±6 x, ±3.5 y) with axis labels, all guarded by the build-epoch. This factors that
-// head so a scene's `build` only writes its per-question content. Returns null when the
+// plane (±6 x, ±3.5 y) with optional axis labels, all guarded by the build-epoch. This factors
+// that head so a scene's `build` only writes its per-question content. Returns null when the
 // epoch is superseded mid-await (a newer reset/dispose/switch owns the scene).
 import { NumberPlane, Scene } from 'manim-web';
 import type { BuildEpoch } from './epoch';
@@ -17,6 +17,11 @@ export interface VectorPlaneScene {
   scene: Scene;
   plane: NumberPlane;
   origin: [number, number, number];
+}
+
+export interface VectorPlaneSceneOptions {
+  readonly includeTicks?: boolean;
+  readonly includeAxisLabels?: boolean;
 }
 
 /**
@@ -45,6 +50,7 @@ export const createVectorPlaneScene = async (
   container: HTMLElement,
   epoch: BuildEpoch,
   token: number,
+  options: VectorPlaneSceneOptions = {},
 ): Promise<VectorPlaneScene | null> => {
   const scene = createFramedScene(container);
   const plane = createNumberPlane({
@@ -52,8 +58,12 @@ export const createVectorPlaneScene = async (
     yRange: [-3.5, 3.5, 1],
     xLength: 13,
     yLength: 8.4,
+    includeTicks: options.includeTicks,
   });
-  const axisLabels = await createAxisLabels(plane, integerRange(-6, 6), integerRange(-3, 3));
+  const axisLabels =
+    options.includeAxisLabels === false
+      ? []
+      : await createAxisLabels(plane, integerRange(-6, 6), integerRange(-3, 3));
   if (!epoch.isCurrent(token)) return null; // superseded by a newer reset/dispose/switch
   scene.add(plane, ...axisLabels);
   return { scene, plane, origin: plane.c2p(0, 0) };

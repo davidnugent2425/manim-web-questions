@@ -8,6 +8,19 @@ export type Vec2 = readonly [number, number];
  * column 2 is where ĵ lands. */
 export type Matrix2 = readonly [Vec2, Vec2];
 
+/** Dot product of two vectors. */
+export const dot = (a: Vec2, b: Vec2): number => a[0] * b[0] + a[1] * b[1];
+
+/** Determinant of a 2x2 matrix. */
+export const determinant = (m: Matrix2): number => m[0][0] * m[1][1] - m[0][1] * m[1][0];
+
+/** Rank of a 2x2 matrix, treating determinant-sized values within `tol` as singular. */
+export const rank = (m: Matrix2, tol = 1e-9): 0 | 1 | 2 => {
+  const { i, j } = basisOf(m);
+  if (Math.hypot(i[0], i[1]) <= tol && Math.hypot(j[0], j[1]) <= tol) return 0;
+  return Math.abs(determinant(m)) <= tol ? 1 : 2;
+};
+
 /** Where the basis vectors land under `m` (its columns). */
 export const basisOf = (m: Matrix2): { i: Vec2; j: Vec2 } => ({
   i: [m[0][0], m[1][0]],

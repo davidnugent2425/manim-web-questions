@@ -21,6 +21,37 @@ describe('renderMarkdown — block structure', () => {
       '<p>first paragraph</p>\n<p>second paragraph</p>',
     );
   });
+
+  it('renders hyphen-prefixed blocks as unordered lists', () => {
+    expect(renderMarkdown('- first\n- second')).toBe('<ul><li>first</li><li>second</li></ul>');
+  });
+
+  it('renders numbered blocks as ordered lists', () => {
+    expect(renderMarkdown('1. first\n2. second')).toBe('<ol><li>first</li><li>second</li></ol>');
+  });
+
+  it('keeps three numbered steps in one ordered list', () => {
+    const html = renderMarkdown('1. first\n2. second\n3. third');
+    expect(html).toBe('<ol><li>first</li><li>second</li><li>third</li></ol>');
+    expect(html.match(/<ol>/g)).toHaveLength(1);
+  });
+
+  it('keeps continuation lines intact inside an unordered list', () => {
+    expect(renderMarkdown('- first\ncontinuation\n- second')).toBe(
+      '<ul><li>first</li><li>continuation</li><li>second</li></ul>',
+    );
+  });
+
+  it('renders inline maths inside list items', () => {
+    const html = renderMarkdown('- The value is $x$');
+    expect(html).toContain('<ul><li>The value is ');
+    expect(html).toContain('class="katex"');
+    expect(html).toContain('</li></ul>');
+  });
+
+  it('does not treat a paragraph starting with an asterisk as a list', () => {
+    expect(renderMarkdown('*italic* prose')).toBe('<p><em>italic</em> prose</p>');
+  });
 });
 
 describe('renderMarkdown — inline text', () => {

@@ -39,6 +39,12 @@ export const FONT = {
   component: 34,
 } as const;
 
+/** Legacy reference labels were scaled 2:1.5; these values rebase that ratio on FONT.vector. */
+export const LEGACY_LABEL_SCALE = {
+  basis: 1,
+  vector: 1.5 / 2,
+} as const;
+
 /** Arrow geometry. Note maloyan `tipWidth` is a HALF-width, so 0.175 == full 0.35. */
 export const ARROW = {
   stroke: 5,

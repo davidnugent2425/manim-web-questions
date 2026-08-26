@@ -72,10 +72,12 @@ lets you browse a single question.
   pure text-question grading (`text-grade.ts`), the quiz sequencer (`quiz.ts`), the matching
   engine + shuffle (`matching.ts`, `shuffle.ts`), the lesson type (`lesson.ts`), the shared
   scene factory (`interactive-scene.ts`) and vector-plane scene builder (`plane-scene.ts`),
-  the two scene families on top of it (`drag-target-scene.ts` for dragging one vector onto a
-  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation), pure
-  2x2 matrix/basis math (`matrix2.ts`), and the state emitter. Extract a fine-grained duplicate here the moment a second question
-  needs it.
+  the three scene families on top of it (`drag-target-scene.ts` for dragging one vector onto a
+  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation, and
+  `polygon-drag-scene.ts` for dragging two polygon corners along L-shaped rails to a target with
+  per-corner margin grading), pure 2x2 matrix/basis math (`matrix2.ts`), pure rail projection
+  (`rails.ts`), and the state emitter. Extract a fine-grained duplicate here the moment a second
+  question needs it.
 
 ## Conventions
 

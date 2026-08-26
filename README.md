@@ -18,16 +18,15 @@ lesson / topic.
   prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer (`quiz.ts`),
   the matching engine (`matching.ts` + `shuffle.ts`), the shared scene factory
   (`interactive-scene.ts` + `plane-scene.ts` + `drag-target-scene.ts` +
-  `basis-transform-scene.ts`), pure 2x2 matrix math (`matrix2.ts`), and the `SceneApi` /
-  `QuestionDefinition` contract.
-- **Four lessons, twenty-one questions** — _Linear algebra, Lesson 1_ (three custom manim
-  interactives plus a **multiple-choice** and a **matching** item), _Lesson 2_ (the
-  `drag-linear-combination` interactive plus three multiple-choice — one of them select-all —
-  and two matching items), _Lesson 3_ (the `transform-i-and-j` interactive plus five
-  multiple-choice items, two of them illustrated by a **figure**, see
-  [ADR-0004](docs/adr/0004-question-figures.md)) and _Lesson 4_ (the `rotate-and-scale`
-  interactive plus three multiple-choice items); every non-interactive question is pure data
-  the shell renders and grades.
+  `basis-transform-scene.ts` + `polygon-drag-scene.ts`), pure 2x2 matrix math and rail
+  projection (`matrix2.ts` + `rails.ts`), and the `SceneApi` / `QuestionDefinition` contract.
+- **Eight lessons, forty-four questions** — the shipped catalogue covers Linear Algebra
+  Lessons 1–4 and 6–9. It includes multiple-choice and matching questions plus interactive
+  scenes for dragging vectors, transforming basis vectors, and dragging polygon corners;
+  every non-interactive question is pure data the shell renders and grades. The
+  `drag-target-scene.ts` and `basis-transform-scene.ts` families support predicate grading
+  for open-ended answers (see
+  [ADR-0005](docs/adr/0005-predicate-graded-interactives.md)).
 - **A lesson-first quiz shell** (Vue 3) — the first page (`/`) lists the shipped lessons
   (`LessonList`); picking one starts a **quiz** (`QuizSession`): questions are asked one at a
   time, grading locks each, an explicit **Next** advances (never backward, no per-question
@@ -82,7 +81,9 @@ src/
     plane-scene.ts                  shared vector-plane scene build-head
     drag-target-scene.ts            shared "drag a vector onto a target" scene
     basis-transform-scene.ts        shared "drag î and ĵ to transform the grid" scene
-    answer-reveal.ts                the reveal gestures both scene families share
+    answer-reveal.ts                the reveal gestures the scene families share
+    rails.ts                        pure L-shaped rail projection
+    polygon-drag-scene.ts           rail-constrained polygon scene with margin grading
     matrix2.ts                      pure 2x2 matrix / basis math
     question.ts                     the SceneApi + QuestionDefinition contract
   catalog.ts                        the lesson catalogue (LESSONS)
@@ -118,6 +119,35 @@ src/
       composition-animation/        data: multiple-choice, figure: which composition
       rotate-and-scale/             interactive: drag î and ĵ to compose two transformations
       rightmost-column/             data: multiple-choice, video explanation
+    lesson-6/
+      parallelogram-area/           interactive: drag two corners along rails to match the target
+      determinant-formula/          data: multiple-choice determinant of a 2x2 matrix
+      scaled-area/                  data: multiple-choice, figure: area after a transform
+      original-y-component/         data: multiple-choice, figure: recover the input
+      parallelogram-as-determinant/ data: multiple-choice, figure: which determinant
+      signed-area/                  data: multiple-choice, figure: negative determinant
+      cramer-x-component/           data: multiple-choice, figure: Cramer's rule
+    lesson-7/
+      system-as-matrix-equation/    data: multiple-choice
+      identity-transformation/      data: multiple-choice
+      has-an-inverse/               data: multiple-choice, figure: which has an inverse
+      rank-1-transformation/        interactive: drag î and ĵ to any rank-1 transformation
+      rank-and-column-space/        data: match rank to its column space
+      full-rank-animation/          data: multiple-choice, figure: is this full rank
+      determinant-and-null-space/   data: match determinant to its null space
+    lesson-8/
+      dimension-change-of-a-matrix/ data: multiple-choice
+      dimension-change-of-a-column-vector/
+                                    data: multiple-choice
+      matrix-shape-2d-to-3d/        data: multiple-choice
+      matrix-shape-3d-to-1d/        data: multiple-choice
+    lesson-9/
+      negative-dot-product/         interactive: drag a vector with predicate grading
+      zero-dot-product/             interactive: drag a vector with predicate grading
+      geometric-dot-product/        data: multiple-choice
+      calculate-dot-product/        interactive: drag the dot product onto the x axis
+      dot-product-as-matrix-product/
+                                    data: multiple-choice
   App.vue                           the Vue 3 shell (mode hub: lessons / quiz / dev browse)
 tests/                              unit tests
 e2e/                                browser parity tests
@@ -144,7 +174,7 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   The shell mounts `api = question.mount(container)`, renders UI purely from
   `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Scenes are
   built through the shared factory (`src/lib/interactive-scene.ts`), so a contributor writes
-  only the per-question build / grade / dev probes. The shipped interactives come in two
+  only the per-question build / grade / dev probes. The shipped interactives come in three
   families, each with its own layer on top of that factory:
 
   - `src/lib/drag-target-scene.ts` — drag **one** vector onto a target. It owns the draggable
@@ -157,6 +187,11 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
     draggable basis vectors with their arrows and labels, snap-on-release, per-column
     grading against the target matrix, and the reveal; a question supplies only its target
     matrix (from `matrix2.ts`) and its feedback.
+  - `src/lib/polygon-drag-scene.ts` — drag two polygon corners along their L-shaped rails.
+    It owns the fixed anchors, rail guides, draggable dots, polygon synchronization,
+    snap-on-release, per-corner target grading with a legacy-matched margin, and green example
+    reveal; a question supplies its anchors, draggable starts and pins, target corners, reference
+    arrows, and feedback.
 
 - **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
   (`options[].isCorrect`; `matchPairs` as the correct pairing). A multiple-choice question

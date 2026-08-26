@@ -3,7 +3,10 @@ import {
   applyMatrix,
   basisOf,
   composeMatrix,
+  determinant,
+  dot,
   matrixFromBasis,
+  rank,
   type Matrix2,
 } from '../src/lib/matrix2';
 
@@ -17,6 +20,50 @@ const IDENTITY: Matrix2 = [
   [1, 0],
   [0, 1],
 ];
+
+describe('dot', () => {
+  it('calculates the scalar product of two vectors', () => {
+    expect(dot([2, 3], [-1, 4])).toBe(10);
+  });
+});
+
+describe('determinant', () => {
+  it('calculates the determinant of a 2x2 matrix', () => {
+    expect(
+      determinant([
+        [2, 3],
+        [1, 4],
+      ]),
+    ).toBe(5);
+  });
+});
+
+describe('rank', () => {
+  it('identifies zero, rank-one, and full-rank matrices', () => {
+    expect(
+      rank([
+        [0, 0],
+        [0, 0],
+      ]),
+    ).toBe(0);
+    expect(
+      rank([
+        [1, 2],
+        [2, 4],
+      ]),
+    ).toBe(1);
+    expect(rank(IDENTITY)).toBe(2);
+  });
+
+  it('uses the tolerance at the determinant boundary', () => {
+    const nearlySingular: Matrix2 = [
+      [1, 1],
+      [1, 1.0000001],
+    ];
+    expect(rank(nearlySingular, 1e-6)).toBe(1);
+    expect(rank(nearlySingular, 1e-8)).toBe(2);
+  });
+});
 
 describe('basisOf', () => {
   it('reads the columns as the landing spots of î and ĵ', () => {

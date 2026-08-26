@@ -121,6 +121,8 @@ interface BasisTransformCtx extends SceneCtx {
   basis: Basis<BasisVector> | null;
   /** Green answer arrows revealed by grading. */
   hintArrows: number;
+  /** The matrix used for the latest reveal, if grading has happened. */
+  revealedMatrix: Matrix2 | null;
 }
 
 export interface BasisTransformSpec {
@@ -128,6 +130,8 @@ export interface BasisTransformSpec {
   question: string;
   /** The transformation the user must build by placing î and ĵ. */
   target: Matrix2;
+  /** Accept open-ended matrices with a predicate instead of the exact target. */
+  accept?(m: Matrix2): boolean;
   /** Feedback lines for a wrong answer (a correct one is always "Correct!"). */
   wrongFeedback: readonly string[];
 }
@@ -252,6 +256,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       transformed: null,
       basis: null,
       hintArrows: 0,
+      revealedMatrix: null,
     }),
 
     build: async (ctx, container, epoch) => {
@@ -344,24 +349,34 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       const { scene, base, basis, transformed } = ctx;
       if (!scene || !base || !basis || !transformed) return NOT_BUILT;
 
-      const correct: Basis<boolean> = { i: false, j: false };
+      const current = currentMatrix(base, basis);
+      const predicateCorrect = spec.accept ? spec.accept(current) : undefined;
+      const predicateAccepted = predicateCorrect === true;
+      const correct: Basis<boolean> = spec.accept
+        ? { i: predicateAccepted, j: predicateAccepted }
+        : { i: false, j: false };
       for (const key of KEYS) {
         const vector = basis[key];
         vector.dragger.disable();
         const [gx, gy] = gridOf(base, vector.dot);
         const [tx, ty] = targetBasis[key];
-        correct[key] = withinMargin({ x: gx, y: gy }, { x: tx, y: ty }, MARGIN);
+        if (!spec.accept) {
+          correct[key] = withinMargin({ x: gx, y: gy }, { x: tx, y: ty }, MARGIN);
+        }
 
         vector.visible = !correct[key];
         consumeOrRedden(scene, correct[key], vector.dot, vector.arrow);
       }
 
       // The grid snaps to the answer, then the answer arrows and labels go on top of it.
-      applyToGrid(base, transformed, spec.target);
-      revealGuides(scene, base, targetBasis);
+      const revealed = predicateCorrect ? current : spec.target;
+      ctx.revealedMatrix = revealed;
+      const revealedBasis = basisOf(revealed);
+      applyToGrid(base, transformed, revealed);
+      revealGuides(scene, base, revealedBasis);
 
       for (const key of KEYS) {
-        const tip = world(base, targetBasis[key]);
+        const tip = world(base, revealedBasis[key]);
         scene.add(createArrow([0, 0, 0], tip, undefined, PALETTE.correct));
         const [dx, dy] = GRADED_LABEL_OFFSET[key];
         migrateLabel(basis[key].label, [tip[0] + dx, tip[1] + dy, 0]);
@@ -372,7 +387,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       const ok = correct.i && correct.j;
       return {
         ok,
-        correct: [...targetBasis.i, ...targetBasis.j],
+        correct: [...revealedBasis.i, ...revealedBasis.j],
         feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
@@ -382,11 +397,13 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       ctx.transformed = null;
       ctx.basis = null;
       ctx.hintArrows = 0;
+      ctx.revealedMatrix = null;
     },
 
     devHook: (ctx) => ({
       question: spec.question,
       targetMatrix: (): Matrix2 => spec.target,
+      revealedMatrix: (): Matrix2 | null => ctx.revealedMatrix,
       basisGrid: (): Basis<Vec2> | null =>
         ctx.base && ctx.basis
           ? { i: gridOf(ctx.base, ctx.basis.i.dot), j: gridOf(ctx.base, ctx.basis.j.dot) }

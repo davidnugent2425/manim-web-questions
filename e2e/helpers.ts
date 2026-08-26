@@ -5,6 +5,7 @@
 // (they don't exist there), so each callback inlines its own `window.__test` access.
 import type { Page } from '@playwright/test';
 import type { Basis } from '../src/lib/basis-transform-scene';
+import type { PolygonCorners } from '../src/lib/polygon-drag-scene';
 
 export interface Pt {
   x: number;
@@ -23,6 +24,7 @@ export interface DragVectorHook {
   labelColor(): string | null;
   labelCenter(): Pt | null;
   correctVectorEnd(): [number, number, number] | null;
+  revealedGrid?(): readonly [number, number] | null;
   /** drag-vector only: label box + visible dot radius (world units) for non-overlap checks. */
   layoutInfo?(): {
     labelCenter: Pt;
@@ -124,6 +126,32 @@ export const correctVectorEnd = (page: Page) =>
     return t.correctVectorEnd();
   });
 
+export const revealedGrid = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: DragVectorHook }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.revealedGrid?.() ?? null;
+  });
+
+export interface PolygonHook {
+  corners?(): PolygonCorners | null;
+  polygonVisible?(): boolean;
+  answerPolygon?(): boolean;
+}
+
+const polygonProbe = <K extends keyof PolygonHook>(page: Page, probe: K) =>
+  page.evaluate((name) => {
+    const t = (window as unknown as { __test?: PolygonHook }).__test;
+    if (!t) throw new Error('missing __test');
+    return (t[name]?.() ?? null) as ReturnType<NonNullable<PolygonHook[K]>>;
+  }, probe);
+
+export const polygonCorners = (page: Page) => polygonProbe(page, 'corners');
+
+export const polygonVisible = (page: Page) => polygonProbe(page, 'polygonVisible') ?? false;
+
+export const answerPolygon = (page: Page) => polygonProbe(page, 'answerPolygon') ?? false;
+
 /** Whether the user's answer vector is still visible (false after a correct answer). */
 export const vectorVisible = (page: Page) =>
   page.evaluate(() => {
@@ -174,6 +202,7 @@ export type BasisProbe<T> = Basis<T>;
 
 interface BasisHook {
   basisGrid?: () => Basis<[number, number]> | null;
+  revealedMatrix?: () => readonly [readonly [number, number], readonly [number, number]] | null;
   basisColors?: () => Basis<string> | null;
   basisVisible?: () => Basis<boolean> | null;
   labelColors?: () => Basis<string> | null;
@@ -190,6 +219,8 @@ const basisProbe = <K extends keyof BasisHook>(page: Page, probe: K) =>
   }, probe);
 
 export const basisGrid = (page: Page) => basisProbe(page, 'basisGrid');
+
+export const revealedMatrix = (page: Page) => basisProbe(page, 'revealedMatrix');
 
 export const basisColors = (page: Page) => basisProbe(page, 'basisColors');
 

@@ -2,7 +2,7 @@
 // picking a lesson runs its questions one-at-a-time with a final score. The lesson-1 quiz
 // has five questions in order: drag-vector (interactive), add-vectors (interactive),
 // matching (text), vector-addition (multiple-choice), scaled-vector (interactive).
-//   (HOME)   `/` renders the lesson list (one lesson tile), no question picker on the page
+//   (HOME)   `/` renders the lesson list (eight lesson tiles), no question picker on the page
 //   (START)  picking the lesson starts Q1 of 5: progress, Check enabled, Next disabled,
 //            and NO per-question Reset / no back-nav in quiz mode
 //   (SCORE)  a full run grades every question and lands on the score screen with the
@@ -48,11 +48,11 @@ const answerMatchingCorrect = async (page: import('@playwright/test').Page): Pro
 };
 
 test.describe('lesson-first quiz shell', () => {
-  test('(HOME) `/` renders the lesson list (four lessons), no question picker', async ({
+  test('(HOME) `/` renders the lesson list (eight lessons), no question picker', async ({
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(4);
+    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(8);
     await expect(page.locator(`[data-test="lesson-${LESSON_ID}"]`)).toContainText('Vectors');
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-2"]')).toContainText(
       'Linear combinations, span, and basis vectors',

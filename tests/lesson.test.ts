@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
 
 describe('lesson catalogue shape', () => {
-  it('currently holds the four linear-algebra lessons in order', () => {
-    expect(LESSONS).toHaveLength(4);
+  it('currently holds the eight linear-algebra lessons in order', () => {
+    expect(LESSONS).toHaveLength(8);
     expect(LESSONS[0].id).toBe('linear-algebra/lesson-1');
     expect(LESSONS[0].title).toBe('Vectors');
     // lesson-1 belongs to the linear-algebra topic (a solo lesson would omit `topic`).
@@ -22,6 +22,18 @@ describe('lesson catalogue shape', () => {
     expect(LESSONS[3].id).toBe('linear-algebra/lesson-4');
     expect(LESSONS[3].title).toBe('Matrix multiplication as composition');
     expect(LESSONS[3].topic).toBe('linear-algebra');
+    expect(LESSONS[4].id).toBe('linear-algebra/lesson-6');
+    expect(LESSONS[4].title).toBe('The determinant');
+    expect(LESSONS[4].topic).toBe('linear-algebra');
+    expect(LESSONS[5].id).toBe('linear-algebra/lesson-7');
+    expect(LESSONS[5].title).toBe('Inverse matrices, column space and null space');
+    expect(LESSONS[5].topic).toBe('linear-algebra');
+    expect(LESSONS[6].id).toBe('linear-algebra/lesson-8');
+    expect(LESSONS[6].title).toBe('Nonsquare matrices as transformations between dimensions');
+    expect(LESSONS[6].topic).toBe('linear-algebra');
+    expect(LESSONS[7].id).toBe('linear-algebra/lesson-9');
+    expect(LESSONS[7].title).toBe('Dot products and duality');
+    expect(LESSONS[7].topic).toBe('linear-algebra');
   });
 
   it('lesson ids are unique and every lesson carries at least one question', () => {
@@ -80,6 +92,53 @@ describe('lesson catalogue shape', () => {
     expect(LESSONS[3].questions).toHaveLength(4);
     expect(LESSONS[3].questions.map((q) => q.type)).toEqual([
       'multiple-choice',
+      'multiple-choice',
+      'interactive',
+      'multiple-choice',
+    ]);
+  });
+
+  it('lesson-6 wraps the seven questions in source order', () => {
+    expect(LESSONS[4].questions).toHaveLength(7);
+    expect(LESSONS[4].questions.map((q) => q.type)).toEqual([
+      'interactive',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+    ]);
+  });
+
+  it('lesson-7 wraps the seven questions in source order', () => {
+    expect(LESSONS[5].questions).toHaveLength(7);
+    expect(LESSONS[5].questions.map((q) => q.type)).toEqual([
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'interactive',
+      'matching',
+      'multiple-choice',
+      'matching',
+    ]);
+  });
+
+  it('lesson-8 wraps the four questions in lesson order', () => {
+    expect(LESSONS[6].questions).toHaveLength(4);
+    expect(LESSONS[6].questions.map((q) => q.type)).toEqual([
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+      'multiple-choice',
+    ]);
+  });
+
+  it('lesson-9 wraps the five questions in source order', () => {
+    expect(LESSONS[7].questions).toHaveLength(5);
+    expect(LESSONS[7].questions.map((q) => q.type)).toEqual([
+      'interactive',
+      'interactive',
       'multiple-choice',
       'interactive',
       'multiple-choice',
