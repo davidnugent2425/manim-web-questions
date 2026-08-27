@@ -1,10 +1,10 @@
 # pnpm workspace + supply-chain policies
 #
-# Workspaces come later if the shared kit needs to publish independently; declaring
-# the settings here also makes the repo workspace-ready. Only the root package exists
-# for now.
+# The private Vue application and publishable question-content package share these
+# dependency policies.
 packages:
   - .
+  - packages/*
 
 # Minimum age (in minutes) a dependency version must have been published before pnpm
 # is allowed to install it. 10080 min = 7 days. (pnpm 11's built-in floor is 1440 min

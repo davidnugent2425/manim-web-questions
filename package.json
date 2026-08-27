@@ -1,5 +1,5 @@
 {
-  "name": "community-3b1b-quizzes",
+  "name": "community-3b1b-quizzes-shell",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,6 +11,9 @@
     "dev": "vite",
     "dev:host": "vite --host 0.0.0.0",
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "build:package": "pnpm --dir packages/questions build",
+    "pack:package": "pnpm --dir packages/questions pack",
+    "test:package": "node scripts/test-packed-package.mjs",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",

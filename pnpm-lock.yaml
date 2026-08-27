@@ -65,6 +65,22 @@ importers:
         specifier: ^3.3.10
         version: 3.3.10(typescript@5.9.3)
 
+  packages/questions:
+    dependencies:
+      manim-web:
+        specifier: ^0.3.24
+        version: 0.3.24(@types/node@26.2.0)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))
+    devDependencies:
+      '@types/node':
+        specifier: ^26.2.0
+        version: 26.2.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.2.1
+        version: 8.2.1(@types/node@26.2.0)
+
 packages:
 
   '@babel/helper-string-parser@7.29.7':

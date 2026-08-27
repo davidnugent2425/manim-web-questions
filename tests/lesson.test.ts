@@ -48,6 +48,30 @@ describe('lesson catalogue shape', () => {
     ).toEqual([5, 12]);
   });
 
+  it('lessons expose stable semantic slugs while chapter metadata preserves order', () => {
+    expect(LESSONS.map((lesson) => lesson.slug)).toEqual([
+      'vectors',
+      'linear-combinations-span-and-basis',
+      'linear-transformations-and-matrices',
+      'matrix-multiplication-as-composition',
+      'three-dimensional-linear-transformations',
+      'determinant',
+      'inverse-matrices-column-space-and-null-space',
+      'nonsquare-matrices',
+      'dot-products-and-duality',
+      'cross-products',
+      'cross-products-in-3d',
+      'cramers-rule',
+      'change-of-basis',
+      'eigenvectors-and-eigenvalues',
+      'computing-eigenvalues',
+      'abstract-vector-spaces',
+    ]);
+    expect(LESSONS.map((lesson) => lesson.chapter)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    ]);
+  });
+
   it('question ids are globally unique and namespaced under their lesson id', () => {
     const ids = LESSONS.flatMap((l) => l.questions.map((q) => q.id));
     expect(new Set(ids).size).toBe(ids.length);
@@ -153,12 +177,12 @@ describe('lesson catalogue shape', () => {
   it('groups ordered lessons by topic while preserving first appearance', () => {
     const groups = groupLessonsByTopic(
       [
-        { id: 'a', title: 'A', topic: 'linear-algebra', questions: [] },
-        { id: 'b', title: 'B', questions: [] },
-        { id: 'c', title: 'C', topic: 'calculus', questions: [] },
-        { id: 'd', title: 'D', topic: 'linear-algebra', questions: [] },
-        { id: 'e', title: 'E', topic: 'geometry', questions: [] },
-        { id: 'f', title: 'F', questions: [] },
+        { id: 'a', slug: 'a', title: 'A', topic: 'linear-algebra', questions: [] },
+        { id: 'b', slug: 'b', title: 'B', questions: [] },
+        { id: 'c', slug: 'c', title: 'C', topic: 'calculus', questions: [] },
+        { id: 'd', slug: 'd', title: 'D', topic: 'linear-algebra', questions: [] },
+        { id: 'e', slug: 'e', title: 'E', topic: 'geometry', questions: [] },
+        { id: 'f', slug: 'f', title: 'F', questions: [] },
       ],
       { 'linear-algebra': 'Linear Algebra', calculus: 'Calculus' },
     );

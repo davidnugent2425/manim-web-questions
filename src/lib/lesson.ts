@@ -10,6 +10,8 @@ import type { QuestionDefinition } from './question';
 export interface Lesson {
   /** Stable identity, e.g. 'linear-algebra/lesson-1'; question ids are namespaced under it. */
   readonly id: string;
+  /** Stable semantic name used by public package entrypoints. */
+  readonly slug: string;
   /** Short nav label, e.g. 'Lesson 1 — Vectors'. */
   readonly title: string;
   /** Optional grouping label; a solo lesson omits it (never a structural requirement). */
