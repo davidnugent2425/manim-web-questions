@@ -131,13 +131,17 @@ test.describe('add-vectors', () => {
 
     // Default selection is drag-vector.
     await expect(page.locator('[data-test="question-picker"]')).toHaveValue(DRAG_ID);
-    await expect(page.locator('h2')).toHaveText('Drag the vector to its label');
+    await expect(page.locator('[data-test="prompt"]')).toContainText(
+      'Drag the vector into the correct position',
+    );
     expect((await h.readGrid(page))![0]).toBeCloseTo(-1, 5); // drag-vector start
 
     // Switch to add-vectors -> new scene mounts.
     await h.pickQuestion(page, ADD_ID);
     await h.waitScene(page);
-    await expect(page.locator('h2')).toHaveText('Drag the sum vector to the correct position');
+    await expect(page.locator('[data-test="prompt"]')).toContainText(
+      'Drag the blue sum vector to the correct position',
+    );
     expect((await h.readGrid(page))![0]).toBeCloseTo(START[0], 5);
     expect((await h.readGrid(page))![1]).toBeCloseTo(START[1], 5);
   });

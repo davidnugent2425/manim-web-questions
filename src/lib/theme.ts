@@ -1,4 +1,4 @@
-// Faithful 3blue1brown / Manim palette and sizing constants.
+// Faithful 3Blue1Brown / Manim palette and sizing constants.
 //
 // maloyan/manim-web already provides mathlib consts for GREEN (#83C167), RED
 // (#FC6255), YELLOW (#FFFF00) and PURPLE (#9A72AC) — manim's GREEN_C / RED_C /

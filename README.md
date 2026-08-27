@@ -1,6 +1,6 @@
 # community-3b1b-quizzes
 
-Comprehension questions for 3blue1brown's catalogue, running in the browser. A question is
+Comprehension questions for 3Blue1Brown's catalogue, running in the browser. A question is
 a self-contained, framework-agnostic module; a thin **Vue 3** shell hosts it. Under the
 **content-as-data** model (see [ADR-0002](docs/adr/0002-content-as-data.md)), question prose
 is plain portable data the shell renders, and only a custom interactive scene carries its own

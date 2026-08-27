@@ -138,8 +138,6 @@ const reset = (): void => {
 
 <template>
   <div class="question-panel">
-    <h2 data-test="question-title">{{ question.title }}</h2>
-
     <!-- Prose always renders from content in the host DOM (markdown + math). -->
     <div class="prose" data-test="prompt" v-html="renderedPrompt"></div>
 
@@ -239,12 +237,6 @@ const reset = (): void => {
 </template>
 
 <style scoped>
-h2 {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 4px 0 8px;
-}
-
 .prose {
   font-size: 15px;
   color: #c9d4e0;
@@ -253,13 +245,40 @@ h2 {
   text-align: left;
 }
 
-.prose h1,
-.prose h2,
-.prose h3 {
+.prose :deep(h1),
+.prose :deep(h2),
+.prose :deep(h3) {
   font-size: 15px;
   font-weight: 600;
   color: #e6ecf2;
   margin: 0;
+}
+
+/* A list is a shrink-to-fit block, so its markers sit beside their items instead of
+   stranded at the far left of the text block. It then follows its own prose: flush left
+   in a left-aligned prompt, centred as a whole in a centred explanation. */
+.prose :deep(ul),
+.prose :deep(ol),
+.explanation :deep(ul),
+.explanation :deep(ol) {
+  display: table;
+  padding-left: 24px;
+  text-align: left;
+}
+
+.prose :deep(ul),
+.prose :deep(ol) {
+  margin: 8px 0;
+}
+
+.explanation :deep(ul),
+.explanation :deep(ol) {
+  margin: 8px auto;
+}
+
+.prose :deep(li),
+.explanation :deep(li) {
+  margin: 4px 0;
 }
 
 .figure {
@@ -343,7 +362,8 @@ h2 {
   margin-top: 16px;
 }
 
-button {
+/* Scoped to the controls: the answer options are buttons too, and are not bold. */
+.controls button {
   background: #2457ff;
   color: #fff;
   border: none;
@@ -354,11 +374,11 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+.controls button:hover {
   background: #3568ff;
 }
 
-button:disabled {
+.controls button:disabled {
   background: #33405a;
   cursor: not-allowed;
 }
@@ -369,6 +389,11 @@ button:disabled {
   min-height: 20px;
   text-align: center;
   max-width: 100%;
+}
+
+/* Each feedback string is its own line, so a verdict and its hint never run together. */
+.verdict span {
+  display: block;
 }
 
 .verdict.ok {

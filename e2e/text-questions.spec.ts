@@ -30,7 +30,6 @@ test.describe('shell text questions', () => {
     page,
   }) => {
     await h.pickQuestion(page, MCQ_ID);
-    await expect(page.locator('h2')).toHaveText('Adding two vectors');
     // The prompt is rendered markdown+math in the host DOM.
     await expect(page.locator('[data-test="prompt"]')).toContainText('what is');
     await expect(page.locator('[data-test="options"] button')).toHaveCount(2);

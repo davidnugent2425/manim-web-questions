@@ -18,6 +18,9 @@ const WRONG_FEEDBACK = [
 const createTransformIAndJ = createBasisTransformScene({
   question: 'transform-i-and-j',
   target: TARGET,
+  // This is the question that teaches reading a matrix off the basis vectors, so the
+  // reveal breaks each answer arrow into its labelled components.
+  revealComponents: true,
   wrongFeedback: WRONG_FEEDBACK,
 });
 

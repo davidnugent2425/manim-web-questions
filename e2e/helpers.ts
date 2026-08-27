@@ -194,6 +194,14 @@ export const hintArrowCount = (page: Page) =>
     return t.hintArrowCount?.() ?? 0;
   });
 
+/** How many component numbers the reveal drew on the answer's dashed guides. */
+export const componentLabelCount = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { componentLabelCount?: () => number } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.componentLabelCount?.() ?? 0;
+  });
+
 // --- basis-transform probes (the "drag î and ĵ" scenes) ---
 
 /** The scene's own pairing of the two basis vectors, reused here so a probe reading cannot

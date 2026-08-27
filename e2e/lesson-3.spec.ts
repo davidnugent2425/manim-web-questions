@@ -1,9 +1,9 @@
 // Headless-browser suite for lesson-3 ("linear transformations & matrices").
 // Proves, against the real dev build:
 //   (BT-A)  the transform interactive starts with î at (1,0) purple and ĵ at (0,1) yellow
-//   (BT-B)  dragging a basis vector snaps it to the 0.5 grid and stretches the live grid
+//   (BT-B)  dragging a basis vector snaps it to whole grid units and stretches the live grid
 //   (BT-C)  the correct pair (-3,0) & (3,-2) => "Correct!", both vectors consumed, two
-//           green answer arrows, both labels green
+//           green answer arrows with their component numbers, both labels green
 //   (BT-D)  one right + one wrong => "Not quite", only the wrong vector stays, in red
 //   (FIG)   a figure question renders its committed image with its alt text
 //   (MS)    the select-all item grades the exact set of collapsing transformations
@@ -45,9 +45,10 @@ test.describe('lesson-3', () => {
     test('(BT-B) a drag snaps to the grid and the live grid follows', async ({ page }) => {
       const before = (await h.transformedSize(page))!;
 
-      // Aim just past (3,0): the drop snaps back to the nearer half unit.
+      // Aim past (3,0) by more than a half unit: the drop still snaps back to (3,0),
+      // because this scene reads a transformation off whole grid units.
       const from = (await h.gridToScreen(page, 1, 0))!;
-      const to = (await h.gridToScreen(page, 3.2, 0))!;
+      const to = (await h.gridToScreen(page, 3.4, 0))!;
       await h.dragFromTo(page, from, to);
 
       const grid = (await h.basisGrid(page))!;
@@ -78,6 +79,8 @@ test.describe('lesson-3', () => {
       await expect(page.locator('[data-test="check"]')).toBeDisabled();
       expect(await h.basisVisible(page)).toEqual({ i: false, j: false });
       expect(await h.hintArrowCount(page)).toBe(2);
+      // One number per non-zero component of the answer: -3 for î, and 3 and -2 for ĵ.
+      expect(await h.componentLabelCount(page)).toBe(3);
 
       const labels = (await h.labelColors(page))!;
       expect(labels.i.toUpperCase()).toBe(GREEN);

@@ -1,6 +1,7 @@
 // Headless-browser suite for lesson-7 ("inverse matrices, column space and null space").
 // Proves predicate grading accepts a valid rank-1 transformation other than the example,
-// while wrong answers still reveal the example, alongside the lesson's data questions.
+// while wrong answers still reveal the example (with no component numbers on it, since it
+// is one answer of many), alongside the lesson's data questions.
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
@@ -29,6 +30,7 @@ test.describe('lesson-7', () => {
       ]);
       expect(await h.basisVisible(page)).toEqual({ i: false, j: false });
       expect(await h.hintArrowCount(page)).toBe(2);
+      expect(await h.componentLabelCount(page)).toBe(0);
     });
 
     test('reddens the identity and reveals the example answer', async ({ page }) => {
@@ -44,6 +46,7 @@ test.describe('lesson-7', () => {
         [1, 2],
       ]);
       expect(await h.hintArrowCount(page)).toBe(2);
+      expect(await h.componentLabelCount(page)).toBe(0);
     });
   });
 

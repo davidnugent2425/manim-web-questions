@@ -6,7 +6,7 @@
 
 ## Context
 
-The repo will host interactive 3blue1brown comprehension questions for many series /
+The repo will host interactive 3Blue1Brown comprehension questions for many series /
 chapters. Each interactive is an in-browser manim scene (drag/click to answer) built
 on **maloyan/manim-web** (MIT, TypeScript, renders to `<canvas>` via WebGL/Three.js).
 We need a shape that (a) keeps scenes reusable and easy for contributors to add, and

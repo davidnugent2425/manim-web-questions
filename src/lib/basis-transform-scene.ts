@@ -29,7 +29,7 @@ import { addGrabForgiveness } from './grab';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { sceneWorldToScreen } from './coords';
 import { createNumberPlane } from './plane';
-import { FRAME, createFramedScene } from './plane-scene';
+import { FRAME, PLANE_SCALE, createFramedScene } from './plane-scene';
 import { renderMathTex } from './mathtex';
 import { withinMargin } from './grade';
 import { NOT_BUILT, consumeOrRedden, migrateLabel } from './answer-reveal';
@@ -38,15 +38,13 @@ import { snapCoord } from './snapping';
 import type { GradeResult, QuestionMount } from './question';
 import { colorOf } from './vector-probes';
 
-/** The x-axis fixes the world-units-per-grid-unit scale; the y-axis then follows the
- * camera aspect so both axes share it. */
-const X_RANGE = 6;
-const X_LENGTH = 13;
-const UNIT = X_LENGTH / (2 * X_RANGE);
+const { xRange: X_RANGE, xLength: X_LENGTH, unit: UNIT } = PLANE_SCALE;
 /** Grid units the camera frame shows vertically, to one decimal: the plane's y range only
  * has to cover the frame, and a round-ish number keeps its unit ticks on screen. */
 const Y_RANGE = Math.round((FRAME.height / UNIT / 2) * 10) / 10;
-const SNAP = 0.5; // drops snap to the same grid step as the other interactives
+/** Drops snap to whole grid units: a transformation is read off where the basis vectors
+ * land, and these questions' answers are whole-number matrices. */
+const SNAP = 1;
 /** Grid lines drawn either side of the origin, and how far (in grid units) each one runs:
  * well past the frame, so a stretched or rotated grid still fills it. */
 const GRID_LINES = 6;
@@ -121,6 +119,8 @@ interface BasisTransformCtx extends SceneCtx {
   basis: Basis<BasisVector> | null;
   /** Green answer arrows revealed by grading. */
   hintArrows: number;
+  /** Component numbers drawn on the revealed answer's dashed guides. */
+  componentLabels: number;
   /** The matrix used for the latest reveal, if grading has happened. */
   revealedMatrix: Matrix2 | null;
 }
@@ -132,6 +132,10 @@ export interface BasisTransformSpec {
   target: Matrix2;
   /** Accept open-ended matrices with a predicate instead of the exact target. */
   accept?(m: Matrix2): boolean;
+  /** Spell the revealed answer out in dashed guides labelled with its components. Off by
+   * default: a bare pair of answer arrows is the norm, and on an open-ended question the
+   * numbers would read as *the* answer. */
+  revealComponents?: boolean;
   /** Feedback lines for a wrong answer (a correct one is always "Correct!"). */
   wrongFeedback: readonly string[];
 }
@@ -210,7 +214,8 @@ const dashedGuide = (from: Vector3Tuple, to: Vector3Tuple): DashedLine =>
  * tip, each labelled with the component it covers. Labels render async, so they land a
  * frame later — a graded scene is already locked, so nothing can move underneath them.
  */
-const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): void => {
+const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): number => {
+  let labels = 0;
   for (const key of KEYS) {
     const [tx, ty] = targets[key];
     const corner: Vec2 = [tx, 0];
@@ -218,13 +223,16 @@ const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): vo
       scene.add(dashedGuide(world(base, [0, 0]), world(base, corner)));
       const mid = world(base, [tx / 2, 0]);
       void addComponentLabel(scene, tx, [mid[0], mid[1] + GUIDE_LABEL_OFFSET, 0]);
+      labels += 1;
     }
     if (ty !== 0) {
       scene.add(dashedGuide(world(base, corner), world(base, [tx, ty])));
       const mid = world(base, [tx, ty / 2]);
       void addComponentLabel(scene, ty, [mid[0] + GUIDE_LABEL_OFFSET, mid[1], 0]);
+      labels += 1;
     }
   }
+  return labels;
 };
 
 const addComponentLabel = async (scene: Scene, value: number, at: Vector3Tuple): Promise<void> => {
@@ -256,6 +264,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       transformed: null,
       basis: null,
       hintArrows: 0,
+      componentLabels: 0,
       revealedMatrix: null,
     }),
 
@@ -373,7 +382,9 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       ctx.revealedMatrix = revealed;
       const revealedBasis = basisOf(revealed);
       applyToGrid(base, transformed, revealed);
-      revealGuides(scene, base, revealedBasis);
+      if (spec.revealComponents) {
+        ctx.componentLabels = revealGuides(scene, base, revealedBasis);
+      }
 
       for (const key of KEYS) {
         const tip = world(base, revealedBasis[key]);
@@ -397,6 +408,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       ctx.transformed = null;
       ctx.basis = null;
       ctx.hintArrows = 0;
+      ctx.componentLabels = 0;
       ctx.revealedMatrix = null;
     },
 
@@ -420,6 +432,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
           : null,
       labelGlyphs: (): number | undefined => ctx.basis?.i.label.children.length,
       hintArrowCount: (): number => ctx.hintArrows,
+      componentLabelCount: (): number => ctx.componentLabels,
       transformedSize: (): { width: number; height: number } | null =>
         ctx.transformed ? gridExtent(ctx.transformed) : null,
       gridToScreen: (gx: number, gy: number): { x: number; y: number } | null => {

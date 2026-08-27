@@ -8,11 +8,17 @@
 //   (SCORE)  a full run grades every question and lands on the score screen with the
 //            correct tally + per-question results list
 //   (RETAKE) Retake restarts from a fresh Q1 (progress reset, results cleared)
+//   (PRES)   presentation: a question page carries no title heading, answer options are not
+//            bold, and a prose list is centred as a block (markers beside their items)
+//   (GRID)   the plane's grid cells are squares: one grid unit spans the same distance
+//            across as it does down
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
 const LESSON_ID = 'linear-algebra/lesson-1';
 const TOTAL = 5;
+/** A question whose explanation is prose with a bullet list in it. */
+const LIST_EXPLANATION_ID = 'linear-algebra/lesson-8/matrix-shape-2d-to-3d';
 
 const dragCurrentTo = async (page: import('@playwright/test').Page, to: [number, number]) => {
   const cur = (await h.readGrid(page))!;
@@ -81,6 +87,45 @@ test.describe('lesson-first quiz shell', () => {
     await expect(page.locator('[data-test="next"]')).toBeDisabled();
     // No per-question Reset in quiz mode.
     await expect(page.locator('[data-test="reset"]')).toHaveCount(0);
+  });
+
+  test('(PRES) no title heading, unbold options, and a centred prose list', async ({ page }) => {
+    await h.openSingleQuestion(page);
+    await h.pickQuestion(page, LIST_EXPLANATION_ID);
+
+    // The question's own name is metadata, not something the page shows.
+    await expect(page.locator('[data-test="question-title"]')).toHaveCount(0);
+    await expect(page.locator('h2')).toHaveCount(0);
+
+    const option = page.locator('[data-test="options"] button').first();
+    expect(await option.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('400');
+
+    await page.locator('[data-test="option-correct"]').click();
+    await page.locator('[data-test="check"]').click();
+
+    const list = page.locator('[data-test="text-explanation"] ul');
+    await expect(list).toBeVisible();
+    const box = (await list.boundingBox())!;
+    const around = (await page.locator('[data-test="text-explanation"]').boundingBox())!;
+    // The list is its own centred block, not a full-width one with markers stranded at the
+    // far left of the centred prose around it.
+    expect(box.width).toBeLessThan(around.width);
+    const leftGap = box.x - around.x;
+    const rightGap = around.x + around.width - (box.x + box.width);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThan(2);
+  });
+
+  test('(GRID) one grid unit is the same distance across as down (square cells)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await h.waitScene(page);
+
+    const origin = (await h.gridToScreen(page, 0, 0))!;
+    const right = (await h.gridToScreen(page, 1, 0))!;
+    const up = (await h.gridToScreen(page, 0, 1))!;
+    expect(Math.abs(right.x - origin.x)).toBeCloseTo(Math.abs(up.y - origin.y), 1);
   });
 
   test('(ADVANCE) grading Q1 (initially wrong) unlocks Next and moves to Q2, never backward', async ({

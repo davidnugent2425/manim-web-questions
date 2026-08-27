@@ -7,7 +7,7 @@
 ## Context
 
 ADR-0002 established that question content is portable data the host renders. The
-remaining structural question is how the host organises and presents questions. 3blue1brown's
+remaining structural question is how the host organises and presents questions. 3Blue1Brown's
 catalogue is a set of **lessons** (video lessons today); some form a **topic** (linear
 algebra, essence of calculus, …) while others are standalone. On release we intend to open
 the repo to the whole catalogue, so the model must generalise — a standalone lesson must fit

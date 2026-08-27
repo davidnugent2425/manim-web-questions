@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-An open-source home for comprehension questions tied to 3blue1brown's catalogue. Seeded
+An open-source home for comprehension questions tied to 3Blue1Brown's catalogue. Seeded
 with the linear-algebra Lesson-1 questions, it is structured so contributors can add
 questions for any **lesson** / **topic** across the catalogue (a lesson is one video's worth
 of questions; a standalone lesson carries no topic).
@@ -27,7 +27,7 @@ lets you browse a single question.
   `src/assets/figures/` and the host renders it between prompt and answer widget. A figure is
   presentational only: it never takes part in grading. Used where the source question showed a
   pre-rendered animation, as opposed to an **interactive** the user manipulates.
-- **Lesson** — the first-class navigation/quiz unit (≈ one 3blue1brown video's worth of
+- **Lesson** — the first-class navigation/quiz unit (≈ one 3Blue1Brown video's worth of
   questions). `Lesson { id, title, topic?, questions[] }` wraps questions in quiz order.
   `topic` is **optional, display-grade metadata** — a solo lesson omits it. The word is
   deliberately content-agnostic (a lesson need not be a video). A question id is namespaced
