@@ -8,8 +8,18 @@ export type Vec2 = readonly [number, number];
  * column 2 is where ĵ lands. */
 export type Matrix2 = readonly [Vec2, Vec2];
 
+/** The transformation that leaves every vector where it is. */
+export const IDENTITY: Matrix2 = [
+  [1, 0],
+  [0, 1],
+];
+
 /** Dot product of two vectors. */
 export const dot = (a: Vec2, b: Vec2): number => a[0] * b[0] + a[1] * b[1];
+
+/** The 2D cross product `a x b`: the signed area of the parallelogram they span, positive
+ * when `b` is counter-clockwise of `a`. */
+export const cross = (a: Vec2, b: Vec2): number => a[0] * b[1] - a[1] * b[0];
 
 /** Determinant of a 2x2 matrix. */
 export const determinant = (m: Matrix2): number => m[0][0] * m[1][1] - m[0][1] * m[1][0];

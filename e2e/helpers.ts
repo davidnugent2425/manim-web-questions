@@ -3,7 +3,7 @@
 // IMPORTANT: every callback handed to page.evaluate / waitForFunction is stringified
 // and run IN THE BROWSER. It cannot reference module-scope functions from this file
 // (they don't exist there), so each callback inlines its own `window.__test` access.
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Basis } from '../src/lib/basis-transform-scene';
 import type { PolygonCorners } from '../src/lib/polygon-drag-scene';
 
@@ -160,6 +160,15 @@ export const vectorVisible = (page: Page) =>
     return t.vectorVisible?.() ?? true;
   });
 
+/** Whether the answer vector's label is on screen (a question can hold it back until the
+ * answer is revealed). */
+export const labelVisible = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { labelVisible?: () => boolean } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.labelVisible?.() ?? true;
+  });
+
 // --- add-vectors-specific probes (share the drag-vector hook shape + extras) ---
 
 export interface InputVectorProbe {
@@ -215,6 +224,11 @@ interface BasisHook {
   basisVisible?: () => Basis<boolean> | null;
   labelColors?: () => Basis<string> | null;
   transformedSize?: () => { width: number; height: number } | null;
+  trackedGrid?: () => [number, number] | null;
+  trackedVisible?: () => boolean | null;
+  spanGrid?: () => [number, number][] | null;
+  spanColor?: () => string | null;
+  componentLabelGrids?: () => [number, number][] | null;
 }
 
 /** Read one basis probe by name. Each reader below pins the return type, and `BasisHook`
@@ -238,6 +252,28 @@ export const labelColors = (page: Page) => basisProbe(page, 'labelColors');
 
 export const transformedSize = (page: Page) => basisProbe(page, 'transformedSize');
 
+/** Where the question's carried-along vector currently lands, in grid units. */
+export const trackedGrid = (page: Page) => basisProbe(page, 'trackedGrid');
+
+export const trackedVisible = (page: Page) => basisProbe(page, 'trackedVisible');
+
+/** The corners of the parallelogram the basis pair spans, in grid units. */
+export const spanGrid = (page: Page) => basisProbe(page, 'spanGrid');
+
+/** The span parallelogram's fill color, which grading turns green or red. */
+export const spanColor = (page: Page) => basisProbe(page, 'spanColor');
+
+/** Where the reveal put each component number, in grid units. */
+export const componentLabelGrids = (page: Page) => basisProbe(page, 'componentLabelGrids');
+
+/** How many integer labels the scene drew along its axes. */
+export const axisLabelCount = (page: Page) =>
+  page.evaluate(() => {
+    const t = (window as unknown as { __test?: { axisLabelCount?: () => number } }).__test;
+    if (!t) throw new Error('missing __test');
+    return t.axisLabelCount?.() ?? 0;
+  });
+
 /** Drag a basis vector from one grid position to another (both in grid units). */
 export const dragBasis = async (
   page: Page,
@@ -247,6 +283,29 @@ export const dragBasis = async (
   const start = (await gridToScreen(page, from[0], from[1]))!;
   const end = (await gridToScreen(page, to[0], to[1]))!;
   await dragFromTo(page, start, end);
+};
+
+/** Drag a polygon corner from one grid position to another (both in grid units). */
+export const dragCorner = async (
+  page: Page,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): Promise<void> => {
+  await dragFromTo(
+    page,
+    (await gridToScreen(page, from[0], from[1]))!,
+    (await gridToScreen(page, to[0], to[1]))!,
+  );
+};
+
+/** Assert the current question's figure is on screen and its committed asset decoded (a
+ * broken src decodes to zero width). */
+export const expectFigureRenders = async (page: Page): Promise<void> => {
+  const figure = page.locator('[data-test="figure"]');
+  await expect(figure).toBeVisible();
+  await expect
+    .poll(async () => figure.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
 };
 
 /** Select a question in the shell picker; question id must be present in the catalog. */

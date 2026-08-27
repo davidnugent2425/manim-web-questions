@@ -54,11 +54,11 @@ const answerMatchingCorrect = async (page: import('@playwright/test').Page): Pro
 };
 
 test.describe('lesson-first quiz shell', () => {
-  test('(HOME) `/` renders the lesson list (eight lessons), no question picker', async ({
+  test('(HOME) `/` renders the lesson list (fourteen lessons), no question picker', async ({
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(8);
+    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(14);
     await expect(page.locator(`[data-test="lesson-${LESSON_ID}"]`)).toContainText('Vectors');
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-2"]')).toContainText(
       'Linear combinations, span, and basis vectors',
@@ -69,6 +69,11 @@ test.describe('lesson-first quiz shell', () => {
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-4"]')).toContainText(
       'Matrix multiplication as composition',
     );
+    await expect(page.locator('[data-test="lesson-linear-algebra/lesson-16"]')).toContainText(
+      'Abstract vector spaces',
+    );
+    // Chapter 12 has no quiz, so the lesson list skips it.
+    await expect(page.locator('[data-test="lesson-linear-algebra/lesson-12"]')).toHaveCount(0);
     // The quiz shell has no question picker on the first page (only the dev-only control).
     await expect(page.locator('[data-test="question-picker"]')).toHaveCount(0);
     await expect(page.locator('[data-test="dev-browse"]')).toBeVisible(); // dev e2e server

@@ -15,6 +15,7 @@ import {
   Dot,
   Line,
   MathTex,
+  Polygon,
   VGroup,
   makeDraggable,
   type Arrow,
@@ -29,11 +30,18 @@ import { addGrabForgiveness } from './grab';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { sceneWorldToScreen } from './coords';
 import { createNumberPlane } from './plane';
-import { FRAME, PLANE_SCALE, createFramedScene } from './plane-scene';
+import { FRAME, PLANE_SCALE, createFrameAxisLabels, createFramedScene } from './plane-scene';
 import { renderMathTex } from './mathtex';
 import { withinMargin } from './grade';
 import { NOT_BUILT, consumeOrRedden, migrateLabel } from './answer-reveal';
-import { applyMatrix, basisOf, matrixFromBasis, type Matrix2, type Vec2 } from './matrix2';
+import {
+  applyMatrix,
+  basisOf,
+  IDENTITY,
+  matrixFromBasis,
+  type Matrix2,
+  type Vec2,
+} from './matrix2';
 import { snapCoord } from './snapping';
 import type { GradeResult, QuestionMount } from './question';
 import { colorOf } from './vector-probes';
@@ -72,10 +80,16 @@ const MARGIN = 0.2;
 const LABEL_OFFSET: Vec2 = [-0.45, 0.45];
 /** Where each label parks once graded, offset from the green answer tip (world units). */
 const GRADED_LABEL_OFFSET = { i: [-0.5, 0.5], j: [0.5, 0.4] } as const;
-/** Component labels sit clear of their dashed guide (world units). */
+/** Component labels sit clear of their dashed guide (grid units). */
 const GUIDE_LABEL_OFFSET = 0.35;
-const LATEX = { i: '\\hat{\\imath}', j: '\\hat{\\jmath}' } as const;
+/** Which side of a vertical guide its component number goes, per column: the opposite side
+ * to where that vector's own graded label parks, so the two never overlap. */
+const guideLabelSide = (key: 'i' | 'j'): number => -Math.sign(GRADED_LABEL_OFFSET[key][0]);
+const LATEX: Basis<string> = { i: '\\hat{\\imath}', j: '\\hat{\\jmath}' };
 const KEYS = ['i', 'j'] as const;
+/** A tracked vector's label sits up-right of its tip, clear of the pair's own labels. */
+const TRACKED_LABEL_OFFSET: Vec2 = [0.45, 0.45];
+const SPAN_OPACITY = 0.5;
 
 /** The basis vectors are always handled as a pair; `Basis<T>` names that pairing. */
 export interface Basis<T> {
@@ -90,6 +104,14 @@ interface BasisVector {
   arrow: Arrow;
   label: MathTex;
   dragger: Draggable;
+  visible: boolean;
+}
+
+/** A vector the question carries along for the ride: not draggable, it just shows where the
+ * user's current transformation sends a fixed input vector. */
+interface TrackedVector {
+  arrow: Arrow;
+  label: MathTex;
   visible: boolean;
 }
 
@@ -117,10 +139,15 @@ interface BasisTransformCtx extends SceneCtx {
   /** The live blue grid: the reference grid under the user's current matrix. */
   transformed: readonly GridLine[] | null;
   basis: Basis<BasisVector> | null;
+  /** The parallelogram the pair spans, when the question asks for one. */
+  span: Polygon | null;
+  tracked: TrackedVector | null;
   /** Green answer arrows revealed by grading. */
   hintArrows: number;
-  /** Component numbers drawn on the revealed answer's dashed guides. */
-  componentLabels: number;
+  /** Where the revealed answer's dashed guides carry their component numbers (grid units). */
+  componentLabels: readonly Vec2[];
+  /** Integer labels drawn along the axes, when the question's plane carries them. */
+  axisLabels: number;
   /** The matrix used for the latest reveal, if grading has happened. */
   revealedMatrix: Matrix2 | null;
 }
@@ -132,6 +159,20 @@ export interface BasisTransformSpec {
   target: Matrix2;
   /** Accept open-ended matrices with a predicate instead of the exact target. */
   accept?(m: Matrix2): boolean;
+  /** Name the two vectors something other than î and ĵ, for questions where the pair is
+   * not a basis (a pair of vectors whose cross product the reader is aiming at). */
+  labels?: Basis<string>;
+  /** Draw the live blue grid the pair transforms. On by default; off for questions about
+   * the two vectors themselves, where a transforming grid would imply they are a basis. */
+  liveGrid?: boolean;
+  /** Number the axes, for a question read as positions on a fixed plane rather than as a
+   * transformation of the space. Off by default: under a live grid the numbers would sit
+   * on a grid that has moved away from them. */
+  axisNumbers?: boolean;
+  /** Shade the parallelogram the pair spans — the area their cross product measures. */
+  spanPolygon?: boolean;
+  /** Carry a fixed input vector through the user's transformation, drawn as it lands. */
+  trackVector?: { grid: Vec2; latex: string };
   /** Spell the revealed answer out in dashed guides labelled with its components. Off by
    * default: a bare pair of answer arrows is the norm, and on an open-ended question the
    * numbers would read as *the* answer. */
@@ -214,22 +255,22 @@ const dashedGuide = (from: Vector3Tuple, to: Vector3Tuple): DashedLine =>
  * tip, each labelled with the component it covers. Labels render async, so they land a
  * frame later — a graded scene is already locked, so nothing can move underneath them.
  */
-const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): number => {
-  let labels = 0;
+const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): readonly Vec2[] => {
+  const labels: Vec2[] = [];
   for (const key of KEYS) {
     const [tx, ty] = targets[key];
     const corner: Vec2 = [tx, 0];
     if (tx !== 0) {
       scene.add(dashedGuide(world(base, [0, 0]), world(base, corner)));
-      const mid = world(base, [tx / 2, 0]);
-      void addComponentLabel(scene, tx, [mid[0], mid[1] + GUIDE_LABEL_OFFSET, 0]);
-      labels += 1;
+      const at: Vec2 = [tx / 2, GUIDE_LABEL_OFFSET];
+      void addComponentLabel(scene, tx, world(base, at));
+      labels.push(at);
     }
     if (ty !== 0) {
       scene.add(dashedGuide(world(base, corner), world(base, [tx, ty])));
-      const mid = world(base, [tx, ty / 2]);
-      void addComponentLabel(scene, ty, [mid[0] + GUIDE_LABEL_OFFSET, mid[1], 0]);
-      labels += 1;
+      const at: Vec2 = [tx + guideLabelSide(key) * GUIDE_LABEL_OFFSET, ty / 2];
+      void addComponentLabel(scene, ty, world(base, at));
+      labels.push(at);
     }
   }
   return labels;
@@ -246,8 +287,25 @@ const addComponentLabel = async (scene: Scene, value: number, at: Vector3Tuple):
   scene.render();
 };
 
+/** The corners of the parallelogram a pair of vectors spans, in drawing order. */
+const spanCorners = (m: Matrix2): readonly Vec2[] => {
+  const { i, j } = basisOf(m);
+  return [[0, 0], j, [i[0] + j[0], i[1] + j[1]], i];
+};
+
+const createSpan = (base: NumberPlane, m: Matrix2): Polygon =>
+  new Polygon({
+    vertices: spanCorners(m).map((corner) => world(base, corner)),
+    color: PALETTE.yellow,
+    fillOpacity: SPAN_OPACITY,
+  });
+
 export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMount => {
   const targetBasis = basisOf(spec.target);
+  const latex = spec.labels ?? LATEX;
+  const liveGrid = spec.liveGrid ?? true;
+  const trackedGrid = (m: Matrix2): Vec2 | null =>
+    spec.trackVector ? applyMatrix(m, spec.trackVector.grid) : null;
 
   /** Keep a basis vector's arrow and label on its dot. */
   const follow = (vector: BasisVector): void => {
@@ -263,8 +321,11 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       base: null,
       transformed: null,
       basis: null,
+      span: null,
+      tracked: null,
       hintArrows: 0,
-      componentLabels: 0,
+      componentLabels: [],
+      axisLabels: 0,
       revealedMatrix: null,
     }),
 
@@ -285,18 +346,34 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       const labels = await Promise.all(
         KEYS.map((key) =>
           renderMathTex({
-            latex: LATEX[key],
+            latex: latex[key],
             color: key === 'i' ? PALETTE.purple : PALETTE.yellow,
             fontSize: FONT.vector,
           }),
         ),
       );
+      const trackedLabel = spec.trackVector
+        ? await renderMathTex({
+            latex: spec.trackVector.latex,
+            color: PALETTE.vector,
+            fontSize: FONT.vector,
+          })
+        : null;
+      const axisLabels = spec.axisNumbers ? await createFrameAxisLabels(base) : [];
       if (!epoch.isCurrent(token)) return; // superseded by a newer reset/dispose/switch
 
-      scene.add(reference.group, transformed.group);
+      scene.add(reference.group);
+      if (liveGrid) scene.add(transformed.group);
+      scene.add(...axisLabels);
+      ctx.axisLabels = axisLabels.length;
       ctx.scene = scene;
       ctx.base = base;
       ctx.transformed = transformed.lines;
+
+      if (spec.spanPolygon) {
+        ctx.span = createSpan(base, IDENTITY);
+        scene.add(ctx.span);
+      }
 
       const radius = world(base, [DOT_RADIUS, 0])[0] - world(base, [0, 0])[0];
       const constrain = {
@@ -320,8 +397,24 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
           );
         }
         follow(vector);
-        if (ctx.transformed) applyToGrid(base, ctx.transformed, currentMatrix(base, ctx.basis));
+        const current = currentMatrix(base, ctx.basis);
+        if (ctx.transformed) applyToGrid(base, ctx.transformed, current);
+        if (ctx.span) ctx.span.setVertices(spanCorners(current).map((c) => world(base, c)));
+        followTracked(current);
         scene.render();
+      };
+
+      /** Redraw the tracked vector where the user's current transformation sends it. */
+      const followTracked = (m: Matrix2): void => {
+        const landing = trackedGrid(m);
+        if (!ctx.tracked || !landing) return;
+        const tip = world(base, landing);
+        retargetArrow(ctx.tracked.arrow, [0, 0, 0], tip);
+        ctx.tracked.label.moveTo([
+          tip[0] + TRACKED_LABEL_OFFSET[0],
+          tip[1] + TRACKED_LABEL_OFFSET[1],
+          0,
+        ]);
       };
 
       const build = (key: 'i' | 'j', start: Vec2, label: MathTex): BasisVector => {
@@ -349,6 +442,15 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
         i: build('i', [1, 0], labels[0]),
         j: build('j', [0, 1], labels[1]),
       };
+      if (trackedLabel) {
+        ctx.tracked = {
+          arrow: createArrow([0, 0, 0], [0, 0, 0], undefined, PALETTE.vector),
+          label: trackedLabel,
+          visible: true,
+        };
+        followTracked(IDENTITY);
+        scene.add(ctx.tracked.arrow, ctx.tracked.label);
+      }
       const draggers = KEYS.map((key) => ctx.basis![key].dragger);
       ctx.dragger = { dispose: () => draggers.forEach((d) => d.dispose()) };
       scene.render();
@@ -382,6 +484,27 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       ctx.revealedMatrix = revealed;
       const revealedBasis = basisOf(revealed);
       applyToGrid(base, transformed, revealed);
+      // The span is the pair's own parallelogram, so it is right exactly when they are.
+      if (ctx.span) {
+        ctx.span.setVertices(spanCorners(revealed).map((c) => world(base, c)));
+        ctx.span.setColor(correct.i && correct.j ? PALETTE.correct : PALETTE.wrong);
+      }
+
+      // A tracked vector is carried by the pair, so it is right exactly when they are: it
+      // is consumed or reddened with them, and the answer's landing point is drawn green.
+      const landing = trackedGrid(revealed);
+      if (ctx.tracked && landing) {
+        const ok = correct.i && correct.j;
+        consumeOrRedden(scene, ok, ctx.tracked.arrow);
+        ctx.tracked.visible = !ok;
+        const tip = world(base, landing);
+        scene.add(createArrow([0, 0, 0], tip, undefined, PALETTE.correct));
+        migrateLabel(ctx.tracked.label, [
+          tip[0] + TRACKED_LABEL_OFFSET[0],
+          tip[1] + TRACKED_LABEL_OFFSET[1],
+          0,
+        ]);
+      }
       if (spec.revealComponents) {
         ctx.componentLabels = revealGuides(scene, base, revealedBasis);
       }
@@ -407,8 +530,11 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       ctx.base = null;
       ctx.transformed = null;
       ctx.basis = null;
+      ctx.span = null;
+      ctx.tracked = null;
       ctx.hintArrows = 0;
-      ctx.componentLabels = 0;
+      ctx.componentLabels = [];
+      ctx.axisLabels = 0;
       ctx.revealedMatrix = null;
     },
 
@@ -431,8 +557,19 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
           ? { i: String(colorOf(ctx.basis.i.label)), j: String(colorOf(ctx.basis.j.label)) }
           : null,
       labelGlyphs: (): number | undefined => ctx.basis?.i.label.children.length,
+      trackedGrid: (): Vec2 | null =>
+        ctx.base && ctx.basis ? trackedGrid(currentMatrix(ctx.base, ctx.basis)) : null,
+      trackedVisible: (): boolean | null => ctx.tracked?.visible ?? null,
+      spanGrid: (): readonly Vec2[] | null => {
+        const { base, span } = ctx;
+        if (!base || !span) return null;
+        return span.getVertices().map((vertex) => base.pointToCoords(vertex));
+      },
+      spanColor: (): string | null => (ctx.span ? String(colorOf(ctx.span)) : null),
+      axisLabelCount: (): number => ctx.axisLabels,
       hintArrowCount: (): number => ctx.hintArrows,
-      componentLabelCount: (): number => ctx.componentLabels,
+      componentLabelCount: (): number => ctx.componentLabels.length,
+      componentLabelGrids: (): readonly Vec2[] => ctx.componentLabels,
       transformedSize: (): { width: number; height: number } | null =>
         ctx.transformed ? gridExtent(ctx.transformed) : null,
       gridToScreen: (gx: number, gy: number): { x: number; y: number } | null => {

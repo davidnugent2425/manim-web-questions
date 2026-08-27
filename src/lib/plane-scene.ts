@@ -5,7 +5,7 @@
 // plane (±6 x, square cells) with optional axis labels, all guarded by the build-epoch. This factors
 // that head so a scene's `build` only writes its per-question content. Returns null when the
 // epoch is superseded mid-await (a newer reset/dispose/switch owns the scene).
-import { NumberPlane, Scene } from 'manim-web';
+import { MathTex, NumberPlane, Scene } from 'manim-web';
 import type { BuildEpoch } from './epoch';
 import { createAxisLabels, createNumberPlane, integerRange } from './plane';
 
@@ -18,8 +18,9 @@ const UNIT = X_LENGTH / (2 * X_RANGE);
 /** Grid rows either side of the origin: enough that the plane still overruns the camera
  * frame vertically at the shared unit. */
 const Y_RANGE = Math.ceil(FRAME_HEIGHT / 2 / UNIT);
-/** Rows the frame shows whole, so no axis label is drawn off-canvas. */
+/** Rows and columns the frame shows whole, so no axis label is drawn off-canvas. */
 const Y_LABEL_RANGE = Math.floor(FRAME_HEIGHT / 2 / UNIT);
+const X_LABEL_RANGE = Math.floor((FRAME_HEIGHT * (SCENE_WIDTH / SCENE_HEIGHT)) / 2 / UNIT);
 
 export interface VectorPlaneScene {
   scene: Scene;
@@ -62,6 +63,15 @@ export const PLANE_SCALE = {
   unit: UNIT,
 } as const;
 
+/** Integer labels along both axes of a plane at the shared unit scale, limited to what the
+ * camera frame shows whole. */
+export const createFrameAxisLabels = (plane: NumberPlane): Promise<MathTex[]> =>
+  createAxisLabels(
+    plane,
+    integerRange(-X_LABEL_RANGE, X_LABEL_RANGE),
+    integerRange(-Y_LABEL_RANGE, Y_LABEL_RANGE),
+  );
+
 export const createVectorPlaneScene = async (
   container: HTMLElement,
   epoch: BuildEpoch,
@@ -76,14 +86,7 @@ export const createVectorPlaneScene = async (
     yLength: 2 * Y_RANGE * UNIT,
     includeTicks: options.includeTicks,
   });
-  const axisLabels =
-    options.includeAxisLabels === false
-      ? []
-      : await createAxisLabels(
-          plane,
-          integerRange(-X_RANGE, X_RANGE),
-          integerRange(-Y_LABEL_RANGE, Y_LABEL_RANGE),
-        );
+  const axisLabels = options.includeAxisLabels === false ? [] : await createFrameAxisLabels(plane);
   if (!epoch.isCurrent(token)) return null; // superseded by a newer reset/dispose/switch
   scene.add(plane, ...axisLabels);
   return { scene, plane, origin: plane.c2p(0, 0) };

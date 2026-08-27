@@ -3,6 +3,7 @@ import {
   applyMatrix,
   basisOf,
   composeMatrix,
+  cross,
   determinant,
   dot,
   matrixFromBasis,
@@ -24,6 +25,20 @@ const IDENTITY: Matrix2 = [
 describe('dot', () => {
   it('calculates the scalar product of two vectors', () => {
     expect(dot([2, 3], [-1, 4])).toBe(10);
+  });
+});
+
+describe('cross', () => {
+  it('is the signed area of the parallelogram the two vectors span', () => {
+    expect(cross([2, 0], [1, 1])).toBe(2);
+  });
+
+  it('flips sign with the order of its arguments', () => {
+    expect(cross([1, 1], [2, 0])).toBe(-2);
+  });
+
+  it('is zero for parallel vectors', () => {
+    expect(cross([2, 1], [-4, -2])).toBe(0);
   });
 });
 

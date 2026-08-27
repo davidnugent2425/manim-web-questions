@@ -1,10 +1,9 @@
 // DragVector — "drag the blue dot to match its vector label". The draggable answer, the
 // grading, and the reveal choreography come from the shared drag-target scene; what is
 // left here is this question's parameters and its green dashed component guides.
-import { DashedLine, DOWN, LEFT, type Vector3Tuple } from 'manim-web';
-import { FONT, PALETTE } from '@/lib/theme';
+import { DOWN, LEFT, type Vector3Tuple } from 'manim-web';
 import type { Point2 } from '@/lib/coords';
-import { renderMathTex } from '@/lib/mathtex';
+import { addComponentGuides } from '@/lib/component-guides';
 import { defineQuestion } from '@/lib/question';
 import { createDragTargetScene, type DragTargetCtx } from '@/lib/drag-target-scene';
 
@@ -21,7 +20,6 @@ const LABEL_OFFSET_Y = 0.5; // ... (y-up)
 // dot's forgiving hit circle is intentionally ignored — only the visible dot matters.
 const VECTOR_LABEL_OFFSET_X = -0.8;
 const VECTOR_LABEL_OFFSET_Y = 1.0;
-const COMP_BUFF = 0.25; // clearance between a component label and its dashed guide
 const PROMPT_MATRIX = '\\left[ \\begin{matrix} -3 \\\\ -3 \\end{matrix} \\right]';
 
 const createDragVector = createDragTargetScene<Record<string, never>>({
@@ -40,31 +38,15 @@ const createDragVector = createDragTargetScene<Record<string, never>>({
   createExtra: () => ({}),
 
   reveal: (ctx, { scene, plane, origin, correctTip }) => {
-    // Green dashed component guides, with their component labels beside them (rendered
-    // async, popped in shortly).
-    const dashX = new DashedLine({ start: origin, end: plane.c2p(CORRECT[0], 0) }).setColor(
-      PALETTE.correct,
-    );
-    const dashY = new DashedLine({ start: plane.c2p(CORRECT[0], 0), end: correctTip }).setColor(
-      PALETTE.correct,
-    );
-    scene.add(dashX, dashY);
-
-    const guides: [DashedLine, typeof DOWN, number][] = [
-      [dashX, DOWN, CORRECT[0]],
-      [dashY, LEFT, CORRECT[1]],
-    ];
-    for (const [guide, direction, component] of guides) {
-      void renderMathTex({
-        latex: String(component),
-        color: PALETTE.correct,
-        fontSize: FONT.component,
-      }).then((label) => {
-        label.nextTo(guide, direction, COMP_BUFF);
-        ctx.scene?.add(label);
-        ctx.scene?.render();
-      });
-    }
+    addComponentGuides({
+      scene,
+      plane,
+      origin,
+      tip: correctTip,
+      vector: CORRECT,
+      labelDirections: [DOWN, LEFT],
+      liveScene: () => ctx.scene,
+    });
   },
 
   probes: (ctx: DragTargetCtx<Record<string, never>>) => ({

@@ -1,28 +1,19 @@
 import { LEGACY_LABEL_SCALE, PALETTE } from '@/lib/theme';
-import type { Vec2 } from '@/lib/matrix2';
-import { createPolygonDragScene, type PolygonCorners } from '@/lib/polygon-drag-scene';
+import { createPolygonDragScene, type PolygonVertexSpec } from '@/lib/polygon-drag-scene';
 import { defineQuestion } from '@/lib/question';
 
-const ANCHORS: readonly [Vec2, Vec2] = [
-  [0, 0],
-  [1, 2],
-];
-const DRAGGABLE = [
-  { pin: [0, 0], start: [3, 0] },
-  { pin: [1, 2], start: [3, 2] },
-] as const;
-const TARGET: PolygonCorners = [
-  [0, 0],
-  [1, 0],
-  [2, 2],
-  [1, 2],
+/** The polygon's corners in order: the origin, the two rail-bound corners the user drags,
+ * then the tip of the [x, y] vector. */
+const VERTICES: readonly PolygonVertexSpec[] = [
+  { kind: 'fixed', at: [0, 0] },
+  { kind: 'draggable', pin: [0, 0], start: [3, 0], target: [1, 0] },
+  { kind: 'draggable', pin: [1, 2], start: [3, 2], target: [2, 2] },
+  { kind: 'fixed', at: [1, 2] },
 ];
 
 const createParallelogramArea = createPolygonDragScene({
   question: 'parallelogram-area',
-  anchors: ANCHORS,
-  draggable: DRAGGABLE,
-  target: TARGET,
+  vertices: VERTICES,
   arrows: [
     {
       vector: [1, 0],

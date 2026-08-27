@@ -1,3 +1,9 @@
+// The shared "drag the corners of a polygon" scene, one layer above the lifecycle factory.
+//
+// A question lists the polygon's corners in order; each one is either fixed (a vector tip,
+// the origin) or draggable, and a draggable corner is either free or pinned to a rail (the
+// two lines through its pin). Grading compares every corner against its target, consumes a
+// correct polygon, reddens a wrong one, and always reveals the answer polygon in green.
 import {
   DashedLine,
   Dot,
@@ -22,12 +28,25 @@ import type { Vec2 } from './matrix2';
 import { isAtTarget } from './target';
 import { vectorProbes } from './vector-probes';
 
-export type PolygonCorners = readonly [Vec2, Vec2, Vec2, Vec2];
+/** The polygon's corners in drawing order, in grid units. */
+export type PolygonCorners = readonly Vec2[];
 
-interface DraggableCornerSpec {
-  pin: Vec2;
-  start: Vec2;
+/** A corner the question holds still: the origin, or the tip of a reference vector. */
+interface FixedVertexSpec {
+  readonly kind: 'fixed';
+  readonly at: Vec2;
 }
+
+/** A corner the user drags. `pin` confines it to the two rails through that point; without
+ * one it moves freely. */
+interface DraggableVertexSpec {
+  readonly kind: 'draggable';
+  readonly start: Vec2;
+  readonly target: Vec2;
+  readonly pin?: Vec2;
+}
+
+export type PolygonVertexSpec = FixedVertexSpec | DraggableVertexSpec;
 
 interface PolygonArrowSpec {
   vector: Vec2;
@@ -39,26 +58,27 @@ interface PolygonArrowSpec {
 
 export interface PolygonDragSpec {
   question: string;
-  anchors: readonly [Vec2, Vec2];
-  draggable: readonly [DraggableCornerSpec, DraggableCornerSpec];
-  target: PolygonCorners;
+  /** The polygon's corners in drawing order. */
+  vertices: readonly PolygonVertexSpec[];
   arrows: readonly PolygonArrowSpec[];
   wrongFeedback: readonly string[];
 }
 
-type CornerDots = readonly [Dot, Dot];
+/** A built corner: a world point that stays put, or the dot the user drags. */
+type Vertex =
+  | { readonly kind: 'fixed'; readonly at: Vector3Tuple }
+  | { readonly kind: 'draggable'; readonly spec: DraggableVertexSpec; readonly dot: Dot };
 
 interface PolygonDragCtx extends SceneCtx {
   scene: Scene | null;
   dragger: { dispose(): void; disable(): void } | null;
   plane: NumberPlane | null;
-  corners: CornerDots | null;
+  vertices: readonly Vertex[] | null;
   polygon: Polygon | null;
   answerPolygon: Polygon | null;
   probeReferenceArrow: ReferenceVector['arrow'] | null;
   probeReferenceLabel: MathTex | null;
   polygonVisible: boolean;
-  anchors: readonly [Vector3Tuple, Vector3Tuple] | null;
 }
 
 const MARGIN = 0.2;
@@ -79,10 +99,14 @@ const railGuide = (plane: NumberPlane, pin: Vec2, end: Vec2): DashedLine =>
 
 const dotPoint = (dot: Dot): Vector3Tuple => [dot.position.x, dot.position.y, 0];
 
-const polygonPoints = (ctx: PolygonDragCtx): Vector3Tuple[] => {
-  if (!ctx.anchors || !ctx.corners) return [];
-  return [ctx.anchors[0], dotPoint(ctx.corners[0]), dotPoint(ctx.corners[1]), ctx.anchors[1]];
-};
+const vertexPoint = (vertex: Vertex): Vector3Tuple =>
+  vertex.kind === 'fixed' ? vertex.at : dotPoint(vertex.dot);
+
+const polygonPoints = (ctx: PolygonDragCtx): Vector3Tuple[] => ctx.vertices?.map(vertexPoint) ?? [];
+
+/** The dots the user drags, in corner order. */
+const cornerDots = (vertices: readonly Vertex[]): Dot[] =>
+  vertices.flatMap((vertex) => (vertex.kind === 'draggable' ? [vertex.dot] : []));
 
 const gridPoint = (plane: NumberPlane, world: Vector3Tuple): Vec2 => {
   const [x, y] = plane.pointToCoords(world);
@@ -90,31 +114,37 @@ const gridPoint = (plane: NumberPlane, world: Vector3Tuple): Vec2 => {
 };
 
 const readCorners = (ctx: PolygonDragCtx): PolygonCorners | null => {
-  if (!ctx.plane || !ctx.anchors || !ctx.corners) return null;
-  return [
-    gridPoint(ctx.plane, ctx.anchors[0]),
-    gridPoint(ctx.plane, dotPoint(ctx.corners[0])),
-    gridPoint(ctx.plane, dotPoint(ctx.corners[1])),
-    gridPoint(ctx.plane, ctx.anchors[1]),
-  ];
+  const { plane, vertices } = ctx;
+  if (!plane || !vertices) return null;
+  return vertices.map((vertex) => gridPoint(plane, vertexPoint(vertex)));
 };
 
 const createPolygon = (vertices: Vector3Tuple[], color: string): Polygon =>
   new Polygon({ vertices, color, fillOpacity: 0.5 });
 
-export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
-  createInteractiveScene<PolygonDragCtx>({
+export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => {
+  const target: PolygonCorners = spec.vertices.map((vertex) =>
+    vertex.kind === 'fixed' ? vertex.at : vertex.target,
+  );
+  /** The first draggable corner, which the shared vector probes report on. */
+  const probeIndex = spec.vertices.findIndex((vertex) => vertex.kind === 'draggable');
+  const probeTarget = target[probeIndex];
+  const probeDot = (ctx: PolygonDragCtx): Dot | null => {
+    const vertex = ctx.vertices?.[probeIndex];
+    return vertex?.kind === 'draggable' ? vertex.dot : null;
+  };
+
+  return createInteractiveScene<PolygonDragCtx>({
     createCtx: () => ({
       scene: null,
       dragger: null,
       plane: null,
-      corners: null,
+      vertices: null,
       polygon: null,
       answerPolygon: null,
       probeReferenceArrow: null,
       probeReferenceLabel: null,
       polygonVisible: true,
-      anchors: null,
     }),
 
     build: async (ctx, container, epoch) => {
@@ -127,12 +157,15 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
       const { scene, plane, origin } = setup;
       ctx.scene = scene;
       ctx.plane = plane;
-      ctx.anchors = [point(plane, spec.anchors[0]), point(plane, spec.anchors[1])];
 
-      const railGuides = spec.draggable.flatMap(({ pin }) => [
-        railGuide(plane, pin, [RANGE, pin[1]]),
-        railGuide(plane, pin, [pin[0], RANGE]),
-      ]);
+      const railGuides = spec.vertices.flatMap((vertex) =>
+        vertex.kind === 'draggable' && vertex.pin
+          ? [
+              railGuide(plane, vertex.pin, [RANGE, vertex.pin[1]]),
+              railGuide(plane, vertex.pin, [vertex.pin[0], RANGE]),
+            ]
+          : [],
+      );
 
       const dotRadius = plane.c2p(DOT_MARGIN, 0)[0] - plane.c2p(0, 0)[0];
       const createCorner = (start: Vec2): Dot => {
@@ -145,15 +178,15 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
         addGrabForgiveness(dot, dotRadius, DRAG_FORGIVENESS);
         return dot;
       };
-      const corners: CornerDots = [
-        createCorner(spec.draggable[0].start),
-        createCorner(spec.draggable[1].start),
-      ];
-      ctx.corners = corners;
+      ctx.vertices = spec.vertices.map((vertex) =>
+        vertex.kind === 'fixed'
+          ? { kind: 'fixed', at: point(plane, vertex.at) }
+          : { kind: 'draggable', spec: vertex, dot: createCorner(vertex.start) },
+      );
 
       ctx.polygon = createPolygon(polygonPoints(ctx), PALETTE.vector);
       ctx.answerPolygon = createPolygon(
-        spec.target.map((corner) => point(plane, corner)),
+        target.map((corner) => point(plane, corner)),
         PALETTE.correct,
       );
       scene.add(ctx.polygon, ...railGuides);
@@ -186,52 +219,49 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
         scene.render();
       };
 
-      const projectCorner = (index: 0 | 1): void => {
-        if (!ctx.corners || !ctx.plane) return;
-        const corner = ctx.corners[index];
-        const grid = gridPoint(ctx.plane, dotPoint(corner));
-        const projected = projectToRail(spec.draggable[index].pin, grid, RANGE);
-        corner.moveTo(point(ctx.plane, projected));
+      /** A pinned corner tracks the nearer of its two rails; a free one goes where dropped. */
+      const constrainCorner = (dot: Dot, vertex: DraggableVertexSpec, snap: boolean): void => {
+        const [gx, gy] = gridPoint(plane, dotPoint(dot));
+        const [cx, cy] = snap ? snapPoint(gx, gy, { grid: GRID, range: RANGE }) : [gx, gy];
+        const placed = vertex.pin ? projectToRail(vertex.pin, [cx, cy], RANGE) : [cx, cy];
+        dot.moveTo(point(plane, [placed[0], placed[1]]));
       };
 
-      const snapCorner = (index: 0 | 1): void => {
-        if (!ctx.corners || !ctx.plane) return;
-        const corner = ctx.corners[index];
-        const [gx, gy] = gridPoint(ctx.plane, dotPoint(corner));
-        const [sx, sy] = snapPoint(gx, gy, { grid: GRID, range: RANGE });
-        const [rx, ry] = projectToRail(spec.draggable[index].pin, [sx, sy], RANGE);
-        corner.moveTo(point(ctx.plane, [rx, ry]));
-        renderPolygon();
-      };
-
-      const cornerDragger = (index: 0 | 1): Draggable =>
-        makeDraggable(corners[index], scene, {
-          constrainX: [-RANGE, RANGE],
-          constrainY: [-RANGE, RANGE],
-          onDrag: () => {
-            projectCorner(index);
-            renderPolygon();
-          },
-          onDragEnd: () => snapCorner(index),
-        });
-      const draggers: [Draggable, Draggable] = [cornerDragger(0), cornerDragger(1)];
+      const draggers = ctx.vertices.flatMap((vertex): Draggable[] => {
+        if (vertex.kind !== 'draggable') return [];
+        const { dot } = vertex;
+        return [
+          makeDraggable(dot, scene, {
+            constrainX: [-RANGE, RANGE],
+            constrainY: [-RANGE, RANGE],
+            onDrag: () => {
+              constrainCorner(dot, vertex.spec, false);
+              renderPolygon();
+            },
+            onDragEnd: () => {
+              constrainCorner(dot, vertex.spec, true);
+              renderPolygon();
+            },
+          }),
+        ];
+      });
       ctx.dragger = {
         dispose: () => draggers.forEach((dragger) => dragger.dispose()),
         disable: () => draggers.forEach((dragger) => dragger.disable()),
       };
 
-      scene.add(...corners);
+      scene.add(...cornerDots(ctx.vertices));
       scene.render();
     },
 
     grade: (ctx): GradeResult => {
-      const { scene, plane, corners, polygon, answerPolygon } = ctx;
+      const { scene, plane, vertices, polygon, answerPolygon } = ctx;
       const answer = readCorners(ctx);
-      if (!scene || !plane || !corners || !polygon || !answerPolygon || !answer) return NOT_BUILT;
+      if (!scene || !plane || !vertices || !polygon || !answerPolygon || !answer) return NOT_BUILT;
 
-      const ok = isAtTarget(answer, spec.target, MARGIN);
+      const ok = isAtTarget(answer, target, MARGIN);
       ctx.dragger?.disable();
-      scene.remove(...corners);
+      scene.remove(...cornerDots(vertices));
       consumeOrRedden(scene, ok, polygon);
       ctx.polygonVisible = !ok;
       scene.add(answerPolygon);
@@ -239,19 +269,18 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
 
       return {
         ok,
-        correct: spec.target.flatMap(([x, y]) => [x, y]),
+        correct: target.flatMap(([x, y]) => [x, y]),
         feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
 
     teardown: (ctx) => {
       ctx.plane = null;
-      ctx.corners = null;
+      ctx.vertices = null;
       ctx.polygon = null;
       ctx.answerPolygon = null;
       ctx.probeReferenceArrow = null;
       ctx.probeReferenceLabel = null;
-      ctx.anchors = null;
       ctx.polygonVisible = true;
     },
 
@@ -260,13 +289,14 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount =>
       ...vectorProbes(() => ({
         plane: ctx.plane,
         scene: ctx.scene,
-        dot: ctx.corners?.[0] ?? null,
+        dot: probeDot(ctx),
         arrow: ctx.probeReferenceArrow,
         label: ctx.probeReferenceLabel,
-        correctEnd: () => (ctx.plane ? ctx.plane.c2p(spec.target[1][0], spec.target[1][1]) : null),
+        correctEnd: () => (ctx.plane ? ctx.plane.c2p(probeTarget[0], probeTarget[1]) : null),
       })),
       corners: () => readCorners(ctx),
       polygonVisible: () => ctx.polygonVisible,
       answerPolygon: () => !!ctx.answerPolygon && !!ctx.scene?.mobjects.has(ctx.answerPolygon),
     }),
   });
+};

@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
 
 describe('lesson catalogue shape', () => {
-  it('currently holds the eight linear-algebra lessons in order', () => {
-    expect(LESSONS).toHaveLength(8);
+  it('currently holds the fourteen linear-algebra lessons in order', () => {
+    expect(LESSONS).toHaveLength(14);
     expect(LESSONS[0].id).toBe('linear-algebra/lesson-1');
     expect(LESSONS[0].title).toBe('Vectors');
     // lesson-1 belongs to the linear-algebra topic (a solo lesson would omit `topic`).
@@ -34,6 +34,25 @@ describe('lesson catalogue shape', () => {
     expect(LESSONS[7].id).toBe('linear-algebra/lesson-9');
     expect(LESSONS[7].title).toBe('Dot products and duality');
     expect(LESSONS[7].topic).toBe('linear-algebra');
+    expect(LESSONS[8].id).toBe('linear-algebra/lesson-10');
+    expect(LESSONS[8].title).toBe('Cross products');
+    expect(LESSONS[8].topic).toBe('linear-algebra');
+    expect(LESSONS[9].id).toBe('linear-algebra/lesson-11');
+    expect(LESSONS[9].title).toBe('Cross products in the light of 3D transformations');
+    expect(LESSONS[9].topic).toBe('linear-algebra');
+    // Chapter 12 has no quiz, so the catalogue skips from lesson-11 to lesson-13.
+    expect(LESSONS[10].id).toBe('linear-algebra/lesson-13');
+    expect(LESSONS[10].title).toBe('Change of basis');
+    expect(LESSONS[10].topic).toBe('linear-algebra');
+    expect(LESSONS[11].id).toBe('linear-algebra/lesson-14');
+    expect(LESSONS[11].title).toBe('Eigenvectors and eigenvalues');
+    expect(LESSONS[11].topic).toBe('linear-algebra');
+    expect(LESSONS[12].id).toBe('linear-algebra/lesson-15');
+    expect(LESSONS[12].title).toBe('A quick trick for computing eigenvalues');
+    expect(LESSONS[12].topic).toBe('linear-algebra');
+    expect(LESSONS[13].id).toBe('linear-algebra/lesson-16');
+    expect(LESSONS[13].title).toBe('Abstract vector spaces');
+    expect(LESSONS[13].topic).toBe('linear-algebra');
   });
 
   it('lesson ids are unique and every lesson carries at least one question', () => {

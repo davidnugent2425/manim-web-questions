@@ -81,6 +81,11 @@ test.describe('lesson-3', () => {
       expect(await h.hintArrowCount(page)).toBe(2);
       // One number per non-zero component of the answer: -3 for î, and 3 and -2 for ĵ.
       expect(await h.componentLabelCount(page)).toBe(3);
+      // ĵ's -2 goes left of its vertical guide at x = 3, clear of ĵ's own label right of it.
+      const components = (await h.componentLabelGrids(page))!;
+      const vertical = components.filter(([x]) => Math.abs(x - 3) < 1);
+      expect(vertical).toHaveLength(1);
+      expect(vertical[0][0]).toBeLessThan(2.9);
 
       const labels = (await h.labelColors(page))!;
       expect(labels.i.toUpperCase()).toBe(GREEN);

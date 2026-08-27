@@ -73,9 +73,11 @@ lets you browse a single question.
   engine + shuffle (`matching.ts`, `shuffle.ts`), the lesson type (`lesson.ts`), the shared
   scene factory (`interactive-scene.ts`) and vector-plane scene builder (`plane-scene.ts`),
   the three scene families on top of it (`drag-target-scene.ts` for dragging one vector onto a
-  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation, and
-  `polygon-drag-scene.ts` for dragging two polygon corners along L-shaped rails to a target with
-  per-corner margin grading), pure 2x2 matrix/basis math (`matrix2.ts`), pure rail projection
+  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation — with
+  opt-in labels, span parallelogram, carried vector and no live grid — and
+  `polygon-drag-scene.ts` for dragging polygon corners, freely or along an L-shaped rail, to a
+  target with per-corner margin grading), the dashed component-guide reveal
+  (`component-guides.ts`), pure 2x2 matrix/basis math (`matrix2.ts`), pure rail projection
   (`rails.ts`), and the state emitter. Extract a fine-grained duplicate here the moment a second
   question needs it.
 

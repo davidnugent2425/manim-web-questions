@@ -12,18 +12,6 @@ const TARGET = [
   [1, 2],
 ] as const;
 
-const dragCorner = async (
-  page: import('@playwright/test').Page,
-  from: readonly [number, number],
-  to: readonly [number, number],
-): Promise<void> => {
-  await h.dragFromTo(
-    page,
-    (await h.gridToScreen(page, from[0], from[1]))!,
-    (await h.gridToScreen(page, to[0], to[1]))!,
-  );
-};
-
 test.describe('lesson-6', () => {
   test.describe('parallelogram-area', () => {
     test.beforeEach(async ({ page }) => {
@@ -33,8 +21,8 @@ test.describe('lesson-6', () => {
     });
 
     test('canonical answer grades Correct! and consumes the user polygon', async ({ page }) => {
-      await dragCorner(page, [3, 0], TARGET[1]);
-      await dragCorner(page, [3, 2], TARGET[2]);
+      await h.dragCorner(page, [3, 0], TARGET[1]);
+      await h.dragCorner(page, [3, 2], TARGET[2]);
       await expect.poll(async () => h.polygonCorners(page)).toEqual(TARGET);
 
       await page.locator('[data-test="check"]').click();
@@ -53,7 +41,7 @@ test.describe('lesson-6', () => {
     });
 
     test('projects an interior drag onto the nearest rail', async ({ page }) => {
-      await dragCorner(page, [3, 0], [2, 1]);
+      await h.dragCorner(page, [3, 0], [2, 1]);
       await expect
         .poll(async () => h.polygonCorners(page))
         .toEqual([
@@ -65,7 +53,7 @@ test.describe('lesson-6', () => {
     });
 
     test('clamps a drag past the pin to the pin', async ({ page }) => {
-      await dragCorner(page, [3, 0], [-2, 0]);
+      await h.dragCorner(page, [3, 0], [-2, 0]);
       await expect
         .poll(async () => h.polygonCorners(page))
         .toEqual([

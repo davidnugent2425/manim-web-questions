@@ -51,6 +51,8 @@ export interface DragTargetCtx<Extra> extends SceneCtx {
   label: MathTex | null;
   /** False after a correct answer consumes the user's dot and optional arrow. */
   answerVisible: boolean;
+  /** Whether the label is on screen: a question can hold it back until the reveal. */
+  labelVisible: boolean;
   /** The answer position used for the latest reveal, if grading has happened. */
   revealed: readonly [number, number] | null;
   extra: Extra;
@@ -93,6 +95,9 @@ export interface DragTargetSpec<Extra> {
   /** The label that hugs the draggable dot, and where it sits relative to it. */
   labelLatex: string;
   labelPoint(dot: Point2): Vector3Tuple;
+  /** Keep the label off screen until grading reveals the answer, for a question where the
+   * label IS the answer. Off by default: the label names the vector being dragged. */
+  hideLabelUntilReveal?: boolean;
   /** Where that label migrates to once graded, given the green answer arrow's tip. */
   gradedLabelPoint(correctTip: Vector3Tuple): Vector3Tuple;
   /** Feedback lines for a wrong answer (a correct one is always "Correct!"). */
@@ -137,6 +142,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       arrow: null,
       label: null,
       answerVisible: true,
+      labelVisible: false,
       revealed: null,
       extra: spec.createExtra(),
     }),
@@ -186,7 +192,9 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
         ctx.label!.moveTo(spec.labelPoint(ctx.dot!.position));
       };
 
-      scene.add(ctx.dot, ...(ctx.arrow ? [ctx.arrow] : []), ctx.label);
+      const showLabel = !spec.hideLabelUntilReveal;
+      scene.add(ctx.dot, ...(ctx.arrow ? [ctx.arrow] : []), ...(showLabel ? [ctx.label] : []));
+      ctx.labelVisible = showLabel;
       scene.render();
 
       ctx.dragger = makeDraggable(ctx.dot, scene, {
@@ -229,6 +237,10 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
 
       scene.add(createArrow(origin, correctTip, undefined, PALETTE.correct));
 
+      if (!ctx.labelVisible) {
+        scene.add(label);
+        ctx.labelVisible = true;
+      }
       migrateLabel(label, spec.gradedLabelPoint(correctTip));
 
       scene.render();
@@ -244,6 +256,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       ctx.plane = null;
       ctx.dot = ctx.arrow = ctx.label = null;
       ctx.answerVisible = true;
+      ctx.labelVisible = false;
       ctx.revealed = null;
       spec.resetExtra?.(ctx.extra);
     },
@@ -259,6 +272,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
         correctEnd: () => (ctx.plane ? ctx.plane.c2p(spec.target[0], spec.target[1]) : null),
       })),
       vectorVisible: () => ctx.answerVisible,
+      labelVisible: () => ctx.labelVisible,
       revealedGrid: () => ctx.revealed,
       ...spec.probes?.(ctx),
     }),

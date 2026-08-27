@@ -46,6 +46,32 @@ import { zeroDotProduct } from '@/linear-algebra/lesson-9/zero-dot-product/quest
 import { geometricDotProduct } from '@/linear-algebra/lesson-9/geometric-dot-product/question';
 import { calculateDotProduct } from '@/linear-algebra/lesson-9/calculate-dot-product/question';
 import { dotProductAsMatrixProduct } from '@/linear-algebra/lesson-9/dot-product-as-matrix-product/question';
+import { parallelogramForCrossProduct } from '@/linear-algebra/lesson-10/parallelogram-for-cross-product/question';
+import { whatIsCrossProduct } from '@/linear-algebra/lesson-10/what-is-cross-product/question';
+import { crossProductOfThree } from '@/linear-algebra/lesson-10/cross-product-of-three/question';
+import { crossProductDirection } from '@/linear-algebra/lesson-10/cross-product-direction/question';
+import { dotProductGeometricCalculation } from '@/linear-algebra/lesson-11/dot-product-geometric-calculation/question';
+import { crossProductOrientation } from '@/linear-algebra/lesson-11/cross-product-orientation/question';
+import { crossProductLength } from '@/linear-algebra/lesson-11/cross-product-length/question';
+import { parallelepipedVolume } from '@/linear-algebra/lesson-11/parallelepiped-volume/question';
+import { parallelepipedVolumeMethods } from '@/linear-algebra/lesson-11/parallelepiped-volume-methods/question';
+import { basisToStandard } from '@/linear-algebra/lesson-13/basis-to-standard/question';
+import { standardToBasis } from '@/linear-algebra/lesson-13/standard-to-basis/question';
+import { changeOfBasis } from '@/linear-algebra/lesson-13/change-of-basis/question';
+import { conjugatedTransformation } from '@/linear-algebra/lesson-13/conjugated-transformation/question';
+import { whichAreEigenvectors } from '@/linear-algebra/lesson-14/which-are-eigenvectors/question';
+import { whatAreEigenvalues } from '@/linear-algebra/lesson-14/what-are-eigenvalues/question';
+import { otherEigenvectors } from '@/linear-algebra/lesson-14/other-eigenvectors/question';
+import { eigenvectorEquationComponents } from '@/linear-algebra/lesson-14/eigenvector-equation-components/question';
+import { rewriteLambdaIV } from '@/linear-algebra/lesson-14/rewrite-lambda-i-v/question';
+import { eigenvectorEquationRearranged } from '@/linear-algebra/lesson-14/eigenvector-equation-rearranged/question';
+import { eigenvalueDeterminant } from '@/linear-algebra/lesson-14/eigenvalue-determinant/question';
+import { jAsEigenvector } from '@/linear-algebra/lesson-14/j-as-eigenvector/question';
+import { eigenvalueTrickTerms } from '@/linear-algebra/lesson-15/eigenvalue-trick-terms/question';
+import { meanOfEigenvalues } from '@/linear-algebra/lesson-15/mean-of-eigenvalues/question';
+import { productOfEigenvalues } from '@/linear-algebra/lesson-15/product-of-eigenvalues/question';
+import { vectorSpaceRules } from '@/linear-algebra/lesson-16/vector-space-rules/question';
+import { functionToVector } from '@/linear-algebra/lesson-16/function-to-vector/question';
 
 export const LESSONS = [
   defineLesson({
@@ -136,5 +162,61 @@ export const LESSONS = [
       calculateDotProduct,
       dotProductAsMatrixProduct,
     ],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-10',
+    title: 'Cross products',
+    topic: 'linear-algebra',
+    questions: [
+      parallelogramForCrossProduct,
+      whatIsCrossProduct,
+      crossProductOfThree,
+      crossProductDirection,
+    ],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-11',
+    title: 'Cross products in the light of 3D transformations',
+    topic: 'linear-algebra',
+    questions: [
+      dotProductGeometricCalculation,
+      crossProductOrientation,
+      crossProductLength,
+      parallelepipedVolume,
+      parallelepipedVolumeMethods,
+    ],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-13',
+    title: 'Change of basis',
+    topic: 'linear-algebra',
+    questions: [basisToStandard, standardToBasis, changeOfBasis, conjugatedTransformation],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-14',
+    title: 'Eigenvectors and eigenvalues',
+    topic: 'linear-algebra',
+    questions: [
+      whichAreEigenvectors,
+      whatAreEigenvalues,
+      otherEigenvectors,
+      eigenvectorEquationComponents,
+      rewriteLambdaIV,
+      eigenvectorEquationRearranged,
+      eigenvalueDeterminant,
+      jAsEigenvector,
+    ],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-15',
+    title: 'A quick trick for computing eigenvalues',
+    topic: 'linear-algebra',
+    questions: [eigenvalueTrickTerms, meanOfEigenvalues, productOfEigenvalues],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-16',
+    title: 'Abstract vector spaces',
+    topic: 'linear-algebra',
+    questions: [vectorSpaceRules, functionToVector],
   }),
 ] as const;
