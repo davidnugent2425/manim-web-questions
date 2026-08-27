@@ -2,7 +2,7 @@
 // picking a lesson runs its questions one-at-a-time with a final score. The lesson-1 quiz
 // has five questions in order: drag-vector (interactive), add-vectors (interactive),
 // matching (text), vector-addition (multiple-choice), scaled-vector (interactive).
-//   (HOME)   `/` renders the lesson list (eight lesson tiles), no question picker on the page
+//   (HOME)   `/` renders the lesson list (sixteen chapter rows), no question picker on the page
 //   (START)  picking the lesson starts Q1 of 5: progress, Check enabled, Next disabled,
 //            and NO per-question Reset / no back-nav in quiz mode
 //   (SCORE)  a full run grades every question and lands on the score screen with the
@@ -54,11 +54,11 @@ const answerMatchingCorrect = async (page: import('@playwright/test').Page): Pro
 };
 
 test.describe('lesson-first quiz shell', () => {
-  test('(HOME) `/` renders the lesson list (fourteen lessons), no question picker', async ({
+  test('(HOME) `/` renders the lesson list (sixteen chapters), no question picker', async ({
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('[data-test="lesson-list"] li')).toHaveCount(14);
+    await expect(page.locator('[data-test="lesson-list-linear-algebra"] li')).toHaveCount(16);
     await expect(page.locator(`[data-test="lesson-${LESSON_ID}"]`)).toContainText('Vectors');
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-2"]')).toContainText(
       'Linear combinations, span, and basis vectors',
@@ -72,8 +72,9 @@ test.describe('lesson-first quiz shell', () => {
     await expect(page.locator('[data-test="lesson-linear-algebra/lesson-16"]')).toContainText(
       'Abstract vector spaces',
     );
-    // Chapter 12 has no quiz, so the lesson list skips it.
-    await expect(page.locator('[data-test="lesson-linear-algebra/lesson-12"]')).toHaveCount(0);
+    await expect(page.locator('[data-test="lesson-row-linear-algebra/lesson-12"]')).toContainText(
+      'not yet covered',
+    );
     // The quiz shell has no question picker on the first page (only the dev-only control).
     await expect(page.locator('[data-test="question-picker"]')).toHaveCount(0);
     await expect(page.locator('[data-test="dev-browse"]')).toBeVisible(); // dev e2e server
@@ -83,7 +84,7 @@ test.describe('lesson-first quiz shell', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
     await expect(page.locator('[data-test="progress"]')).toHaveText(`Q 1 of ${TOTAL}`);
     // Q1 is drag-vector (interactive): the scene decides answerability, so Check is enabled.
@@ -124,7 +125,7 @@ test.describe('lesson-first quiz shell', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
     await h.waitScene(page);
 
     const origin = (await h.gridToScreen(page, 0, 0))!;
@@ -137,7 +138,7 @@ test.describe('lesson-first quiz shell', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
     await h.waitScene(page);
 
     await page.locator('[data-test="check"]').click();
@@ -152,7 +153,7 @@ test.describe('lesson-first quiz shell', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
     // Q1 drag-vector — answer CORRECT (-3,-3) to prove interactive-ok flows through the quiz.
     await h.waitScene(page);
@@ -188,7 +189,7 @@ test.describe('lesson-first quiz shell', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.locator(`[data-test="lesson-${LESSON_ID}"]`).click();
+    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
     // Grade just Q1, then advance to Q2 so a retake has something to clear.
     await h.waitScene(page);

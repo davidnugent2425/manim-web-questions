@@ -73,17 +73,25 @@ import { productOfEigenvalues } from '@/linear-algebra/lesson-15/product-of-eige
 import { vectorSpaceRules } from '@/linear-algebra/lesson-16/vector-space-rules/question';
 import { functionToVector } from '@/linear-algebra/lesson-16/function-to-vector/question';
 
+export const TOPIC_TITLES = {
+  'linear-algebra': 'Linear Algebra',
+} as const;
+
 export const LESSONS = [
   defineLesson({
     id: 'linear-algebra/lesson-1',
     title: 'Vectors',
     topic: 'linear-algebra',
+    chapter: 1,
+    video: { youtubeId: 'fNk_zzaMoSs' },
     questions: [dragVector, addVectors, matching, vectorAddition, scaledVector],
   }),
   defineLesson({
     id: 'linear-algebra/lesson-2',
     title: 'Linear combinations, span, and basis vectors',
     topic: 'linear-algebra',
+    chapter: 2,
+    video: { youtubeId: 'k7RM-ot2NWY' },
     questions: [
       keyTerms,
       unitVectorCombination,
@@ -97,6 +105,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-3',
     title: 'Linear transformations & matrices',
     topic: 'linear-algebra',
+    chapter: 3,
+    video: { youtubeId: 'kYB8IZa5AuE' },
     questions: [
       transformMatrix,
       transformIAndJ,
@@ -110,12 +120,24 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-4',
     title: 'Matrix multiplication as composition',
     topic: 'linear-algebra',
+    chapter: 4,
+    video: { youtubeId: 'XkY2DOUCWMU' },
     questions: [compositionOrder, compositionAnimation, rotateAndScale, rightmostColumn],
+  }),
+  defineLesson({
+    id: 'linear-algebra/lesson-5',
+    title: 'Three-dimensional linear transformations',
+    topic: 'linear-algebra',
+    chapter: 5,
+    video: { youtubeId: 'rHLEWRxRGiM' },
+    questions: [],
   }),
   defineLesson({
     id: 'linear-algebra/lesson-6',
     title: 'The determinant',
     topic: 'linear-algebra',
+    chapter: 6,
+    video: { youtubeId: 'Ip3X9LOh2dk' },
     questions: [
       parallelogramArea,
       determinantFormula,
@@ -130,6 +152,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-7',
     title: 'Inverse matrices, column space and null space',
     topic: 'linear-algebra',
+    chapter: 7,
+    video: { youtubeId: 'uQhTuRlWMxw' },
     questions: [
       systemAsMatrixEquation,
       identityTransformation,
@@ -144,6 +168,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-8',
     title: 'Nonsquare matrices as transformations between dimensions',
     topic: 'linear-algebra',
+    chapter: 8,
+    video: { youtubeId: 'v8VSDg_WQlA' },
     questions: [
       dimensionChangeOfAMatrix,
       dimensionChangeOfAColumnVector,
@@ -155,6 +181,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-9',
     title: 'Dot products and duality',
     topic: 'linear-algebra',
+    chapter: 9,
+    video: { youtubeId: 'LyGKycYT2v0' },
     questions: [
       negativeDotProduct,
       zeroDotProduct,
@@ -167,6 +195,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-10',
     title: 'Cross products',
     topic: 'linear-algebra',
+    chapter: 10,
+    video: { youtubeId: 'eu6i7WJeinw' },
     questions: [
       parallelogramForCrossProduct,
       whatIsCrossProduct,
@@ -178,6 +208,8 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-11',
     title: 'Cross products in the light of 3D transformations',
     topic: 'linear-algebra',
+    chapter: 11,
+    video: { youtubeId: 'BaM7OCEm3G0' },
     questions: [
       dotProductGeometricCalculation,
       crossProductOrientation,
@@ -187,15 +219,27 @@ export const LESSONS = [
     ],
   }),
   defineLesson({
+    id: 'linear-algebra/lesson-12',
+    title: "Cramer's rule, explained geometrically",
+    topic: 'linear-algebra',
+    chapter: 12,
+    video: { youtubeId: 'jBsC34PxzoM' },
+    questions: [],
+  }),
+  defineLesson({
     id: 'linear-algebra/lesson-13',
     title: 'Change of basis',
     topic: 'linear-algebra',
+    chapter: 13,
+    video: { youtubeId: 'P2LTAUO1TdA' },
     questions: [basisToStandard, standardToBasis, changeOfBasis, conjugatedTransformation],
   }),
   defineLesson({
     id: 'linear-algebra/lesson-14',
     title: 'Eigenvectors and eigenvalues',
     topic: 'linear-algebra',
+    chapter: 14,
+    video: { youtubeId: 'PFDu9oVAE-g' },
     questions: [
       whichAreEigenvectors,
       whatAreEigenvalues,
@@ -211,12 +255,16 @@ export const LESSONS = [
     id: 'linear-algebra/lesson-15',
     title: 'A quick trick for computing eigenvalues',
     topic: 'linear-algebra',
+    chapter: 15,
+    video: { youtubeId: 'e50Bj7jn9IQ' },
     questions: [eigenvalueTrickTerms, meanOfEigenvalues, productOfEigenvalues],
   }),
   defineLesson({
     id: 'linear-algebra/lesson-16',
     title: 'Abstract vector spaces',
     topic: 'linear-algebra',
+    chapter: 16,
+    video: { youtubeId: 'TgKwz5Ikpc8' },
     questions: [vectorSpaceRules, functionToVector],
   }),
 ] as const;

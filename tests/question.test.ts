@@ -102,7 +102,7 @@ describe('multiple-choice question (lesson-1 vector addition)', () => {
 
 describe('lesson-6 figure question', () => {
   it('carries the scaled-area figure and source answer data', () => {
-    const q = LESSONS[4].questions[2] as MultipleChoiceQuestion;
+    const q = LESSONS[5].questions[2] as MultipleChoiceQuestion;
     expect(q.id).toBe('linear-algebra/lesson-6/scaled-area');
     expect(q.title).toBe('Area after a transformation');
     expect(q.figure).toMatchObject({
@@ -116,7 +116,7 @@ describe('lesson-6 figure question', () => {
 
 describe('lesson-6 parallelogram interactive', () => {
   it('carries the corrected construction explanation as one list block', () => {
-    const q = LESSONS[4].questions[0] as InteractiveQuestion;
+    const q = LESSONS[5].questions[0] as InteractiveQuestion;
     expect(q.id).toBe('linear-algebra/lesson-6/parallelogram-area');
     expect(q.title).toBe('A parallelogram with area y');
     expect(q.prompt).toBe(
@@ -134,7 +134,7 @@ describe('lesson-6 parallelogram interactive', () => {
 
 describe('lesson-7 matching question', () => {
   it('carries rank-to-column-space pairs as data', () => {
-    const q = LESSONS[5].questions[4] as MatchingQuestion;
+    const q = LESSONS[6].questions[4] as MatchingQuestion;
     expect(q.id).toBe('linear-algebra/lesson-7/rank-and-column-space');
     expect(q.matchPairs).toEqual([
       { left: '$\\text{rank}(A) = 0$', right: 'Dot' },
@@ -146,7 +146,7 @@ describe('lesson-7 matching question', () => {
 
 describe('lesson-7 list explanation', () => {
   it('keeps the system-equation steps in one ordered list', () => {
-    const explanation = LESSONS[5].questions[0].explanation;
+    const explanation = LESSONS[6].questions[0].explanation;
     expect(explanation?.kind).toBe('text');
     if (explanation?.kind !== 'text') return;
     const html = renderMarkdown(explanation.text);
@@ -157,7 +157,7 @@ describe('lesson-7 list explanation', () => {
 
 describe('lesson-9 content', () => {
   it('carries the dot-product matrix equivalent and video explanation', () => {
-    const q = LESSONS[7].questions[4] as MultipleChoiceQuestion;
+    const q = LESSONS[8].questions[4] as MultipleChoiceQuestion;
     expect(q.id).toBe('linear-algebra/lesson-9/dot-product-as-matrix-product');
     expect(q.options[0]).toEqual({
       text: '$\\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix} \\cdot \\begin{bmatrix} 5 \\\\ 4 \\end{bmatrix}$',

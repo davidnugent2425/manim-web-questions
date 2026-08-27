@@ -5,12 +5,15 @@
 // is an independent known-good literal — never re-derived from the module under test.
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
+import { groupLessonsByTopic } from '../src/lib/lesson';
 
 describe('lesson catalogue shape', () => {
-  it('currently holds the fourteen linear-algebra lessons in order', () => {
-    expect(LESSONS).toHaveLength(14);
+  it('currently holds the sixteen linear-algebra chapters in order', () => {
+    expect(LESSONS).toHaveLength(16);
     expect(LESSONS[0].id).toBe('linear-algebra/lesson-1');
     expect(LESSONS[0].title).toBe('Vectors');
+    expect(LESSONS[0].chapter).toBe(1);
+    expect(LESSONS[0].video?.youtubeId).toBe('fNk_zzaMoSs');
     // lesson-1 belongs to the linear-algebra topic (a solo lesson would omit `topic`).
     expect(LESSONS[0].topic).toBe('linear-algebra');
     expect(LESSONS[1].id).toBe('linear-algebra/lesson-2');
@@ -22,44 +25,27 @@ describe('lesson catalogue shape', () => {
     expect(LESSONS[3].id).toBe('linear-algebra/lesson-4');
     expect(LESSONS[3].title).toBe('Matrix multiplication as composition');
     expect(LESSONS[3].topic).toBe('linear-algebra');
-    expect(LESSONS[4].id).toBe('linear-algebra/lesson-6');
-    expect(LESSONS[4].title).toBe('The determinant');
-    expect(LESSONS[4].topic).toBe('linear-algebra');
-    expect(LESSONS[5].id).toBe('linear-algebra/lesson-7');
-    expect(LESSONS[5].title).toBe('Inverse matrices, column space and null space');
-    expect(LESSONS[5].topic).toBe('linear-algebra');
-    expect(LESSONS[6].id).toBe('linear-algebra/lesson-8');
-    expect(LESSONS[6].title).toBe('Nonsquare matrices as transformations between dimensions');
-    expect(LESSONS[6].topic).toBe('linear-algebra');
-    expect(LESSONS[7].id).toBe('linear-algebra/lesson-9');
-    expect(LESSONS[7].title).toBe('Dot products and duality');
-    expect(LESSONS[7].topic).toBe('linear-algebra');
-    expect(LESSONS[8].id).toBe('linear-algebra/lesson-10');
-    expect(LESSONS[8].title).toBe('Cross products');
-    expect(LESSONS[8].topic).toBe('linear-algebra');
-    expect(LESSONS[9].id).toBe('linear-algebra/lesson-11');
-    expect(LESSONS[9].title).toBe('Cross products in the light of 3D transformations');
-    expect(LESSONS[9].topic).toBe('linear-algebra');
-    // Chapter 12 has no quiz, so the catalogue skips from lesson-11 to lesson-13.
-    expect(LESSONS[10].id).toBe('linear-algebra/lesson-13');
-    expect(LESSONS[10].title).toBe('Change of basis');
-    expect(LESSONS[10].topic).toBe('linear-algebra');
-    expect(LESSONS[11].id).toBe('linear-algebra/lesson-14');
-    expect(LESSONS[11].title).toBe('Eigenvectors and eigenvalues');
-    expect(LESSONS[11].topic).toBe('linear-algebra');
-    expect(LESSONS[12].id).toBe('linear-algebra/lesson-15');
-    expect(LESSONS[12].title).toBe('A quick trick for computing eigenvalues');
-    expect(LESSONS[12].topic).toBe('linear-algebra');
-    expect(LESSONS[13].id).toBe('linear-algebra/lesson-16');
-    expect(LESSONS[13].title).toBe('Abstract vector spaces');
-    expect(LESSONS[13].topic).toBe('linear-algebra');
+    expect(LESSONS.map((lesson) => lesson.chapter)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    ]);
+    expect(LESSONS[4].id).toBe('linear-algebra/lesson-5');
+    expect(LESSONS[4].title).toBe('Three-dimensional linear transformations');
+    expect(LESSONS[4].questions).toHaveLength(0);
+    expect(LESSONS[4].video?.youtubeId).toBe('rHLEWRxRGiM');
+    expect(LESSONS[11].id).toBe('linear-algebra/lesson-12');
+    expect(LESSONS[11].title).toBe("Cramer's rule, explained geometrically");
+    expect(LESSONS[11].questions).toHaveLength(0);
+    expect(LESSONS[11].video?.youtubeId).toBe('jBsC34PxzoM');
+    expect(LESSONS[15].id).toBe('linear-algebra/lesson-16');
+    expect(LESSONS[15].title).toBe('Abstract vector spaces');
+    expect(LESSONS[15].topic).toBe('linear-algebra');
   });
 
-  it('lesson ids are unique and every lesson carries at least one question', () => {
+  it('lesson ids are unique and uncovered chapters carry no questions', () => {
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
-    for (const lesson of LESSONS) {
-      expect(lesson.questions.length).toBeGreaterThan(0);
-    }
+    expect(
+      LESSONS.filter((lesson) => lesson.questions.length === 0).map((lesson) => lesson.chapter),
+    ).toEqual([5, 12]);
   });
 
   it('question ids are globally unique and namespaced under their lesson id', () => {
@@ -118,8 +104,8 @@ describe('lesson catalogue shape', () => {
   });
 
   it('lesson-6 wraps the seven questions in source order', () => {
-    expect(LESSONS[4].questions).toHaveLength(7);
-    expect(LESSONS[4].questions.map((q) => q.type)).toEqual([
+    expect(LESSONS[5].questions).toHaveLength(7);
+    expect(LESSONS[5].questions.map((q) => q.type)).toEqual([
       'interactive',
       'multiple-choice',
       'multiple-choice',
@@ -131,8 +117,8 @@ describe('lesson catalogue shape', () => {
   });
 
   it('lesson-7 wraps the seven questions in source order', () => {
-    expect(LESSONS[5].questions).toHaveLength(7);
-    expect(LESSONS[5].questions.map((q) => q.type)).toEqual([
+    expect(LESSONS[6].questions).toHaveLength(7);
+    expect(LESSONS[6].questions.map((q) => q.type)).toEqual([
       'multiple-choice',
       'multiple-choice',
       'multiple-choice',
@@ -144,8 +130,8 @@ describe('lesson catalogue shape', () => {
   });
 
   it('lesson-8 wraps the four questions in lesson order', () => {
-    expect(LESSONS[6].questions).toHaveLength(4);
-    expect(LESSONS[6].questions.map((q) => q.type)).toEqual([
+    expect(LESSONS[7].questions).toHaveLength(4);
+    expect(LESSONS[7].questions.map((q) => q.type)).toEqual([
       'multiple-choice',
       'multiple-choice',
       'multiple-choice',
@@ -154,13 +140,36 @@ describe('lesson catalogue shape', () => {
   });
 
   it('lesson-9 wraps the five questions in source order', () => {
-    expect(LESSONS[7].questions).toHaveLength(5);
-    expect(LESSONS[7].questions.map((q) => q.type)).toEqual([
+    expect(LESSONS[8].questions).toHaveLength(5);
+    expect(LESSONS[8].questions.map((q) => q.type)).toEqual([
       'interactive',
       'interactive',
       'multiple-choice',
       'interactive',
       'multiple-choice',
     ]);
+  });
+
+  it('groups ordered lessons by topic while preserving first appearance', () => {
+    const groups = groupLessonsByTopic(
+      [
+        { id: 'a', title: 'A', topic: 'linear-algebra', questions: [] },
+        { id: 'b', title: 'B', questions: [] },
+        { id: 'c', title: 'C', topic: 'calculus', questions: [] },
+        { id: 'd', title: 'D', topic: 'linear-algebra', questions: [] },
+        { id: 'e', title: 'E', topic: 'geometry', questions: [] },
+        { id: 'f', title: 'F', questions: [] },
+      ],
+      { 'linear-algebra': 'Linear Algebra', calculus: 'Calculus' },
+    );
+
+    expect(groups.map(({ topic, title }) => ({ topic, title }))).toEqual([
+      { topic: 'linear-algebra', title: 'Linear Algebra' },
+      { topic: undefined, title: undefined },
+      { topic: 'calculus', title: 'Calculus' },
+      { topic: 'geometry', title: 'geometry' },
+    ]);
+    expect(groups[0].lessons.map((lesson) => lesson.id)).toEqual(['a', 'd']);
+    expect(groups[1].lessons.map((lesson) => lesson.id)).toEqual(['b', 'f']);
   });
 });

@@ -14,9 +14,43 @@ export interface Lesson {
   readonly title: string;
   /** Optional grouping label; a solo lesson omits it (never a structural requirement). */
   readonly topic?: string;
+  /** Source series chapter number, when the lesson belongs to one. */
+  readonly chapter?: number;
+  /** Source video metadata used by the lesson list. */
+  readonly video?: { readonly youtubeId: string };
   /** The lesson's questions, in quiz order. */
   readonly questions: readonly QuestionDefinition[];
 }
 
 /** Convenience wrapper so the catalogue reads declaratively. */
 export const defineLesson = <L extends Lesson>(lesson: L): L => lesson;
+
+/** A topic's ordered lessons and its optional display heading. */
+export interface LessonTopicGroup {
+  readonly topic?: string;
+  readonly title?: string;
+  readonly lessons: readonly Lesson[];
+}
+
+/** Groups lessons by first appearance while preserving each group's lesson order. */
+export const groupLessonsByTopic = (
+  lessons: readonly Lesson[],
+  topicTitles: Readonly<Record<string, string>>,
+): readonly LessonTopicGroup[] => {
+  const groups = new Map<string | undefined, Lesson[]>();
+
+  for (const lesson of lessons) {
+    const group = groups.get(lesson.topic);
+    if (group) {
+      group.push(lesson);
+    } else {
+      groups.set(lesson.topic, [lesson]);
+    }
+  }
+
+  return Array.from(groups, ([topic, groupedLessons]) => ({
+    topic,
+    title: topic === undefined ? undefined : (topicTitles[topic] ?? topic),
+    lessons: groupedLessons,
+  }));
+};
