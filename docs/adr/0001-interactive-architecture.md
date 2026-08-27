@@ -19,7 +19,8 @@ We need a shape that (a) keeps scenes reusable and easy for contributors to add,
   portability win: a scene can be embedded by any host.
 - **Every question exposes a typed `SceneApi`**: `mount(container)` returns
   `{ checkAnswer(): GradeResult, reset(), dispose(), getState(), onState() }`.
-  `checkAnswer` returns a **structured `GradeResult`** (`{ ok, correct?, feedback[] }`).
+  `checkAnswer` returns a **structured `GradeResult`** (`{ ok, correct?, feedback[] }`;
+  `feedback` was later dropped — see ADR-0006).
   The scene communicates with its host **only through emitted `SceneState`** — it never
   reads or writes host DOM.
 - **The display shell is Vue 3** (MIT, vendor-independent community governance, one of

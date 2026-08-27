@@ -21,10 +21,6 @@ const createNegativeDotProduct = createDragTargetScene<Inputs>({
   labelPoint: (dotPoint): Vector3Tuple => applyDraggedVectorLabelOffset([dotPoint.x, dotPoint.y]),
   gradedLabelPoint: (tip): Vector3Tuple => applyDraggedVectorLabelOffset([tip[0], tip[1]]),
   accept: (v) => dot(v, W) < 0,
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrow shows one position where v · w is negative: v pointing roughly opposite to w.',
-  ],
   createExtra: () => ({ wArrow: null }),
 
   decorate: async (ctx, { scene, plane, origin, isCurrent }) => {

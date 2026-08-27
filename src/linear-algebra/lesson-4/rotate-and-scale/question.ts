@@ -19,15 +19,10 @@ const SCALE: Matrix2 = [
 /** Composed rather than written out, so the target cannot drift from the prompt's product:
  * rotate first, then scale, landing î on (-2,0) and ĵ on (0,-2). */
 const TARGET = composeMatrix(SCALE, ROTATE);
-const WRONG_FEEDBACK = [
-  'Not quite.',
-  'Flip each basis vector (a rotation of 180 degrees), then scale each one by 2.',
-];
 
 const createRotateAndScale = createBasisTransformScene({
   question: 'rotate-and-scale',
   target: TARGET,
-  wrongFeedback: WRONG_FEEDBACK,
 });
 
 /** The RotateAndScale question, addressable by the shell/catalog. */

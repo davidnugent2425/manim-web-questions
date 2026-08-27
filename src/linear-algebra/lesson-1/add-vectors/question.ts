@@ -27,8 +27,6 @@ const LATEX_SUM = '\\hat{v} + \\hat{w}';
 // (≈ UL*0.5), ŵ just left of its tip (≈ LEFT*0.8), mirroring the reference placement.
 const V_LABEL_OFFSET: [number, number] = [-0.6, 0.6];
 const W_LABEL_OFFSET: [number, number] = [-0.9, -0.1];
-/** Plus one: a wrong answer recolours the user's sum (RED_C), as in the reference. */
-const WRONG_FEEDBACK = ['Not quite.', 'The green arrow shows v̂ + ŵ.'];
 
 interface Inputs {
   vArrow: Arrow | null;
@@ -43,7 +41,6 @@ const createAddVectors = createDragTargetScene<Inputs>({
   labelLatex: LATEX_SUM,
   labelPoint: (dot): Vector3Tuple => [dot.x, dot.y + SUM_LABEL_UP, 0],
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0], tip[1] - LABEL_DOWN_BUFF, 0],
-  wrongFeedback: WRONG_FEEDBACK,
   createExtra: () => ({ vArrow: null, wArrow: null, hintCount: 0 }),
 
   decorate: async (ctx, { scene, plane, origin, isCurrent }) => {

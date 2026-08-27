@@ -203,10 +203,10 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
 
   ```ts
   interface SceneApi {
-    checkAnswer(): GradeResult; // grade + lock interaction, return a structured verdict
+    checkAnswer(): GradeResult | null; // grade + lock interaction (null while still building)
     reset(): void; // fresh, un-graded scene (no page reload)
     dispose(): void; // tear down listeners + DOM
-    getState(): SceneState; // idle | graded
+    getState(): SceneState; // idle | not-ready | graded
     onState(listener): () => void; // subscribe; the shell renders from these events
   }
   ```
@@ -226,15 +226,14 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
     transformation. It owns the static reference grid, the live transformed grid, the two
     draggable basis vectors with their arrows and labels, snap-on-release, per-column
     grading against the target matrix, and the reveal; a question supplies its target
-    matrix (from `matrix2.ts`) and its feedback, plus opt-in extras: renamed labels, no live
-    grid, the shaded parallelogram the pair spans, and a fixed vector carried through the
-    user's transformation.
+    matrix (from `matrix2.ts`), plus opt-in extras: renamed labels, no live grid, the shaded
+    parallelogram the pair spans, and a fixed vector carried through the user's
+    transformation.
   - `src/lib/polygon-drag-scene.ts` — drag polygon corners to a target polygon. It owns the
     rail guides, draggable dots, polygon synchronization, snap-on-release, per-corner target
     grading with a legacy-matched margin, and green example reveal; a question supplies its
     corners in drawing order — fixed, or draggable with a start and target, and a `pin` when
-    the corner rides an L-shaped rail rather than dragging freely — plus reference arrows and
-    feedback.
+    the corner rides an L-shaped rail rather than dragging freely — plus reference arrows.
 
 - **`multiple-choice` / `matching`** — pure data: `prompt`/`explanation` and the answers
   (`options[].isCorrect`; `matchPairs` as the correct pairing). A multiple-choice question

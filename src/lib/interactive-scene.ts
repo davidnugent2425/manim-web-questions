@@ -23,8 +23,9 @@ export interface InteractiveSceneParts<Ctx extends SceneCtx> {
   createCtx(): Ctx;
   /** Rebuild the scene into `container`. Honor the epoch guard between awaits. */
   build(ctx: Ctx, container: HTMLElement, epoch: BuildEpoch): Promise<void>;
-  /** Grade the current answer; locks interaction and returns the verdict. */
-  grade(ctx: Ctx): GradeResult;
+  /** Grade the current answer; locks interaction and returns the verdict, or `null` when
+   * the async build has not finished and there is nothing to grade. */
+  grade(ctx: Ctx): GradeResult | null;
   /** Optional per-question resource teardown (runs under the factory's lifecycle). */
   teardown?(ctx: Ctx): void;
   /** Dev/test probe object (browser e2e); stripped from production builds via DEV. */
@@ -53,9 +54,9 @@ export const createInteractiveScene = <Ctx extends SceneCtx>(
     };
 
     const api: SceneApi = {
-      checkAnswer: (): GradeResult => {
+      checkAnswer: (): GradeResult | null => {
         const result = parts.grade(ctx);
-        state.setState({ kind: 'graded', result });
+        state.setState(result ? { kind: 'graded', result } : { kind: 'not-ready' });
         return result;
       },
       reset: (): void => {

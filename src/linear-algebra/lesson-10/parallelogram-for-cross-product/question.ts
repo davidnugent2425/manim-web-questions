@@ -30,10 +30,6 @@ const createParallelogramForCrossProduct = createPolygonDragScene({
       labelScale: LEGACY_LABEL_SCALE.basis,
     },
   ],
-  wrongFeedback: [
-    'Not quite.',
-    'The green outline shows the parallelogram: its free corner sits at the sum of the two vectors.',
-  ],
 });
 
 export const parallelogramForCrossProduct = defineQuestion({

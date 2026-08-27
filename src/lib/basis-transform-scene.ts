@@ -33,7 +33,7 @@ import { createNumberPlane } from './plane';
 import { FRAME, PLANE_SCALE, createFrameAxisLabels, createFramedScene } from './plane-scene';
 import { renderMathTex } from './mathtex';
 import { withinMargin } from './grade';
-import { NOT_BUILT, consumeOrRedden, migrateLabel } from './answer-reveal';
+import { consumeOrRedden, migrateLabel } from './answer-reveal';
 import {
   applyMatrix,
   basisOf,
@@ -177,8 +177,6 @@ export interface BasisTransformSpec {
    * default: a bare pair of answer arrows is the norm, and on an open-ended question the
    * numbers would read as *the* answer. */
   revealComponents?: boolean;
-  /** Feedback lines for a wrong answer (a correct one is always "Correct!"). */
-  wrongFeedback: readonly string[];
 }
 
 const world = (plane: NumberPlane, v: Vec2): Vector3Tuple => plane.c2p(v[0], v[1]);
@@ -456,9 +454,10 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       scene.render();
     },
 
-    grade: (ctx): GradeResult => {
+    grade: (ctx): GradeResult | null => {
       const { scene, base, basis, transformed } = ctx;
-      if (!scene || !base || !basis || !transformed) return NOT_BUILT;
+      // Not built yet: nothing to grade, so the host reports a not-ready scene.
+      if (!scene || !base || !basis || !transformed) return null;
 
       const current = currentMatrix(base, basis);
       const predicateCorrect = spec.accept ? spec.accept(current) : undefined;
@@ -522,7 +521,6 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       return {
         ok,
         correct: [...revealedBasis.i, ...revealedBasis.j],
-        feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
 

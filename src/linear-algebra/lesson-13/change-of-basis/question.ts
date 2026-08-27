@@ -16,10 +16,6 @@ const createChangeOfBasis = createBasisTransformScene({
   target: TARGET,
   revealComponents: true,
   trackVector: { grid: V, latex: '\\vec{v}' },
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrows show the two basis vectors and where $\\vec{v}$ lands once they are in place.',
-  ],
 });
 
 export const changeOfBasis = defineQuestion({

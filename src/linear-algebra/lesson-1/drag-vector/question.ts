@@ -34,7 +34,6 @@ const createDragVector = createDragTargetScene<Record<string, never>>({
     0,
   ],
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0] - LABEL_OFFSET_X, tip[1] + LABEL_OFFSET_Y, 0],
-  wrongFeedback: ['Not quite.', 'The green arrow shows the target vector.'],
   createExtra: () => ({}),
 
   reveal: (ctx, { scene, plane, origin, correctTip }) => {

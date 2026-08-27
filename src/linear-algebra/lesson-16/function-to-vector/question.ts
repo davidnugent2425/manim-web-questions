@@ -27,7 +27,6 @@ const createFunctionToVector = createDragTargetScene<Record<string, never>>({
     tip[1] + GRADED_LABEL_OFFSET_Y,
     0,
   ],
-  wrongFeedback: ['Not quite.', 'The green arrow shows the vector this function translates to.'],
   createExtra: () => ({}),
 
   reveal: (ctx: DragTargetCtx<Record<string, never>>, { scene, plane, origin, correctTip }) => {

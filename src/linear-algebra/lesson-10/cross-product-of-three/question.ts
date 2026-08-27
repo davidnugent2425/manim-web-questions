@@ -25,10 +25,6 @@ const createCrossProductOfThree = createBasisTransformScene({
   liveGrid: false,
   axisNumbers: true,
   spanPolygon: true,
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrows show one answer: the parallelogram they span has area 3, with $\\vec{v}$ to the right of $\\vec{w}$.',
-  ],
 });
 
 export const crossProductOfThree = defineQuestion({

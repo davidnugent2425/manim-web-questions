@@ -10,23 +10,29 @@
 // communicates ONLY through emitted state — it never reads or writes the host's DOM.
 // The shell renders UI from SceneState / GradeResult.
 
+/** A verdict carries correctness only: the wording shown for a right or wrong answer is
+ * the host's to choose, and the prose a learner reads afterwards is the question's
+ * `explanation`. */
 export interface GradeResult {
   readonly ok: boolean;
   /** The correct answer target (grid units), when an interactive scene exposes one. */
   readonly correct?: readonly number[];
-  /** Machine-readable feedback lines for the shell to render. */
-  readonly feedback: readonly string[];
 }
 
 export type SceneState =
-  { readonly kind: 'idle' } | { readonly kind: 'graded'; readonly result: GradeResult };
+  | { readonly kind: 'idle' }
+  /** Graded before the async build finished: there is nothing to grade yet, so the host
+   * says so rather than showing a wrong verdict. */
+  | { readonly kind: 'not-ready' }
+  | { readonly kind: 'graded'; readonly result: GradeResult };
 
 export type SceneStateListener = (state: SceneState) => void;
 
 /** The lifecycle handle a mounted scene returns to its host. */
 export interface SceneApi {
-  /** Grade the current answer; locks interaction and returns the verdict. */
-  checkAnswer(): GradeResult;
+  /** Grade the current answer; locks interaction and returns the verdict, or `null` when
+   * the scene is not built yet and nothing was graded. */
+  checkAnswer(): GradeResult | null;
   /** Reset to a fresh, un-graded scene WITHOUT reloading the page. */
   reset(): void;
   /** Tear down event listeners and DOM the scene created. */

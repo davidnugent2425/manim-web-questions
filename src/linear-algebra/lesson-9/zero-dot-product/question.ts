@@ -21,10 +21,6 @@ const createZeroDotProduct = createDragTargetScene<Inputs>({
   labelPoint: (dotPoint): Vector3Tuple => applyDraggedVectorLabelOffset([dotPoint.x, dotPoint.y]),
   gradedLabelPoint: (tip): Vector3Tuple => applyDraggedVectorLabelOffset([tip[0], tip[1]]),
   accept: (v) => Math.abs(dot(v, W)) < 1e-6 && Math.hypot(v[0], v[1]) >= 0.5,
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrow shows one position where v · w is zero: v perpendicular to w.',
-  ],
   createExtra: () => ({ wArrow: null }),
 
   decorate: async (ctx, { scene, plane, origin, isCurrent }) => {

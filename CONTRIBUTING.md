@@ -72,9 +72,9 @@ navigation wrapper is future scope (deferred until a second lesson exists).
    `addGrabForgiveness`. If you find yourself writing something generic, move it into
    `src/lib/` so the next question reuses it.
 3. **Honor the `SceneApi` contract.** `build`/`grade` keep the scene interacting through
-   `checkAnswer` returning a **structured `GradeResult`** (`{ ok, correct?, feedback[] }`),
-   not free-form text; the scene communicates with its host ONLY through `onState` /
-   `getState` — it never reaches into host DOM.
+   `checkAnswer` returning a **structured `GradeResult`** (`{ ok, correct? }`), carrying
+   correctness and never display text; the scene communicates with its host ONLY through
+   `onState` / `getState` — it never reaches into host DOM.
 4. **Keep state out of globals.** Per-mount context lives in your `createCtx` object; no
    `window.*` pollution.
 5. **Supply a dev-only test hook.** `devHook(ctx)` returns a `window.__test` object

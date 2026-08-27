@@ -12,10 +12,6 @@ const createJAsEigenvector = createBasisTransformScene({
   question: 'j-as-eigenvector',
   target: TARGET,
   accept: (m) => basisOf(m).j[0] === 0,
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrows show one answer: any transformation leaving $\\hat{\\jmath}$ on the y-axis works.',
-  ],
 });
 
 export const jAsEigenvector = defineQuestion({

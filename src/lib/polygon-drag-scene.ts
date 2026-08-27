@@ -17,7 +17,7 @@ import {
 } from 'manim-web';
 import { addGrabForgiveness } from './grab';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
-import { NOT_BUILT, consumeOrRedden } from './answer-reveal';
+import { consumeOrRedden } from './answer-reveal';
 import { createReferenceVector, type ReferenceVector } from './reference-vector';
 import type { GradeResult, QuestionMount } from './question';
 import { projectToRail } from './rails';
@@ -61,7 +61,6 @@ export interface PolygonDragSpec {
   /** The polygon's corners in drawing order. */
   vertices: readonly PolygonVertexSpec[];
   arrows: readonly PolygonArrowSpec[];
-  wrongFeedback: readonly string[];
 }
 
 /** A built corner: a world point that stays put, or the dot the user drags. */
@@ -254,10 +253,11 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
       scene.render();
     },
 
-    grade: (ctx): GradeResult => {
+    grade: (ctx): GradeResult | null => {
       const { scene, plane, vertices, polygon, answerPolygon } = ctx;
       const answer = readCorners(ctx);
-      if (!scene || !plane || !vertices || !polygon || !answerPolygon || !answer) return NOT_BUILT;
+      // Not built yet: nothing to grade, so the host reports a not-ready scene.
+      if (!scene || !plane || !vertices || !polygon || !answerPolygon || !answer) return null;
 
       const ok = isAtTarget(answer, target, MARGIN);
       ctx.dragger?.disable();
@@ -270,7 +270,6 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
       return {
         ok,
         correct: target.flatMap(([x, y]) => [x, y]),
-        feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
 

@@ -101,9 +101,11 @@ const checkAnswer = (): void => {
   const q = props.question;
   if (q.type === 'interactive') {
     // The scene grades and sets the verdict via onState; report the ok to the sequencer
-    // so a quiz session can record it (text types already emit below).
+    // so a quiz session can record it (text types already emit below). A scene that is
+    // still building grades nothing, so there is no answer to record.
     const result = api.value?.checkAnswer();
-    emit('grade', result?.ok ?? false);
+    if (!result) return;
+    emit('grade', result.ok);
     return;
   }
   if (q.type === 'multiple-choice') {
@@ -121,6 +123,27 @@ const checkAnswer = (): void => {
   sceneState.value = { kind: 'graded', result };
   emit('grade', result.ok);
 };
+
+// The verdict is the shell's wording, not the question's: a question carries only
+// correctness (`GradeResult.ok`) and its `explanation` prose. Widget affordances the
+// learner may have missed are the shell's hint to give, too.
+const wrongHint = computed<string | null>(() => {
+  if (isMultiSelect.value) return 'Select every correct option, and no others.';
+  if (props.question.type === 'matching') return 'Every pair must match exactly.';
+  return null;
+});
+
+const verdict = computed<{ readonly lines: readonly string[]; readonly tone: string } | null>(
+  () => {
+    const state = sceneState.value;
+    if (state.kind === 'not-ready')
+      return { lines: ['Loading — check again in a moment.'], tone: 'bad' };
+    if (state.kind !== 'graded') return null;
+    if (state.result.ok) return { lines: ['Correct!'], tone: 'ok' };
+    const hint = wrongHint.value;
+    return { lines: hint ? ['Not quite.', hint] : ['Not quite.'], tone: 'bad' };
+  },
+);
 
 const reset = (): void => {
   if (props.question.type === 'interactive') {
@@ -200,14 +223,8 @@ const reset = (): void => {
       <button v-if="allowReset" data-test="reset" @click="reset">Reset</button>
     </div>
 
-    <p
-      data-test="verdict"
-      class="verdict"
-      :class="sceneState.kind === 'graded' ? (sceneState.result.ok ? 'ok' : 'bad') : ''"
-    >
-      <template v-if="sceneState.kind === 'graded'">
-        <span v-for="line in sceneState.result.feedback" :key="line">{{ line }}</span>
-      </template>
+    <p data-test="verdict" class="verdict" :class="verdict?.tone">
+      <span v-for="line in verdict?.lines ?? []" :key="line">{{ line }}</span>
     </p>
 
     <!-- The explanation is typed so the shell decides how to present it: a video embed
@@ -391,7 +408,7 @@ const reset = (): void => {
   max-width: 100%;
 }
 
-/* Each feedback string is its own line, so a verdict and its hint never run together. */
+/* Each verdict line is its own line, so a verdict and its hint never run together. */
 .verdict span {
   display: block;
 }

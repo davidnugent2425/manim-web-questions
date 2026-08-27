@@ -32,7 +32,8 @@ each scene, and refusing to ship text questions, does not scale to that bulk imp
 - **The shell owns all quiz logic** — sequencing, scoring, verdict presentation, and the
   markdown+math rendering of prose (`src/lib/md.ts`, KaTeX for static math; the scenes'
   lazy MathJax stays separate for in-canvas tex). `GradeResult { ok, correct?, feedback[] }`
-  remains the single verdict type; text questions simply don't populate `correct`.
+  remains the single verdict type (`feedback` was later dropped — see ADR-0006); text
+  questions simply don't populate `correct`.
 - This **supersedes** the chunk-1/2 posture that omitted question text/prompts from scope.
 
 ## Consequences

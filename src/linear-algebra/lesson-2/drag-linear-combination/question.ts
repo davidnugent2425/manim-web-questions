@@ -72,7 +72,6 @@ const CHAIN: readonly {
     labelAt: [-0.75, 2.75],
   },
 ];
-const WRONG_FEEDBACK = ['Not quite.', 'The green arrow shows -v - 2w.'];
 
 interface Inputs {
   vArrow: Arrow | null;
@@ -87,7 +86,6 @@ const createDragLinearCombination = createDragTargetScene<Inputs>({
   labelLatex: LATEX_COMBINATION,
   labelPoint: (dot): Vector3Tuple => [dot.x - LABEL_LEFT, dot.y, 0],
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0] - LABEL_LEFT, tip[1], 0],
-  wrongFeedback: WRONG_FEEDBACK,
   createExtra: () => ({ vArrow: null, wArrow: null, hintCount: 0 }),
 
   decorate: async (ctx, { scene, plane, origin, isCurrent }) => {

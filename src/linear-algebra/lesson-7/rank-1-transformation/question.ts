@@ -11,10 +11,6 @@ const createRankOneTransformation = createBasisTransformScene({
   question: 'rank-1-transformation',
   target: TARGET,
   accept: (m) => rank(m, 1e-6) === 1,
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrows show one rank-1 answer: î and ĵ on the same line, so the whole plane lands on it.',
-  ],
 });
 
 export const rankOneTransformation = defineQuestion({

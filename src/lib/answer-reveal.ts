@@ -2,14 +2,6 @@
 // (drag-a-vector-onto-a-target and move-î-and-ĵ) reveal an answer the same way.
 import type { MathTex, Mobject, Scene, Vector3Tuple } from 'manim-web';
 import { PALETTE } from './theme';
-import type { GradeResult } from './question';
-
-/** Grading before the async build finished: fail safe instead of dereferencing a
- * not-yet-built scene. */
-export const NOT_BUILT: GradeResult = {
-  ok: false,
-  feedback: ['Loading — check again in a moment.'],
-};
 
 /** A correct answer is consumed — the green answer arrow replaces it — while a wrong one
  * stays where the user dropped it, recolored red. */

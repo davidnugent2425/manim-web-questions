@@ -26,10 +26,6 @@ const createCalculateDotProduct = createDragTargetScene<Inputs>({
   labelLatex: '\\vec{w} \\cdot \\vec{v}',
   labelPoint: (dotPoint): Vector3Tuple => [dotPoint.x, dotPoint.y + DOT_LABEL_UP, 0],
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0], tip[1] + DOT_LABEL_UP, 0],
-  wrongFeedback: [
-    'Not quite.',
-    'The green arrow shows w · v: v projects onto -1 on the x axis, and w has length 2.',
-  ],
   createExtra: () => ({ wArrow: null, vArrow: null }),
 
   decorate: async (ctx, { scene, plane, origin, isCurrent }) => {

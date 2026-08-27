@@ -37,10 +37,6 @@ const createParallelogramArea = createPolygonDragScene({
       labelScale: LEGACY_LABEL_SCALE.vector,
     },
   ],
-  wrongFeedback: [
-    'Not quite.',
-    'The green outline shows the parallelogram with base 1 and height y.',
-  ],
 });
 
 export const parallelogramArea = defineQuestion({

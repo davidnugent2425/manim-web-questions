@@ -53,11 +53,12 @@ lets you browse a single question.
   `<topic>` segment) ending in a `question.ts` that exports one type-discriminated
   `QuestionDefinition` (`interactive | multiple-choice | matching`).
 - **SceneApi** — the typed contract an interactive exposes to a host:
-  `mount(container) → { checkAnswer(): GradeResult, reset(), dispose(), getState(), onState(cb) }`.
+  `mount(container) → { checkAnswer(): GradeResult | null, reset(), dispose(), getState(), onState(cb) }`.
   The host renders UI from emitted state; the scene never touches host DOM directly.
-- **GradeResult** — a structured verdict `{ ok: boolean, correct?, feedback[] }`,
-  not free-form text. `correct` is an interactive-only disclosure; text questions read
-  correctness from their content directly.
+- **GradeResult** — a structured verdict `{ ok: boolean, correct? }`, carrying correctness
+  only: the wording shown for a right or wrong answer is the host's choice (ADR-0006), and
+  the prose a learner reads afterwards is the question's `explanation`. `correct` is an
+  interactive-only disclosure; text questions read correctness from their content directly.
 - **Host prose rendering** — the shell's job: render `prompt` (markdown + LaTeX via
   `src/lib/md.ts` + KaTeX), present a typed `explanation` (prose via `md.ts`, or a `video`
   as an embed the shell builds), and render the MCQ / matching widgets. Keeping every

@@ -24,7 +24,7 @@ import type { Point2 } from './coords';
 import { renderMathTex } from './mathtex';
 import { snapPoint } from './snapping';
 import { withinMargin } from './grade';
-import { NOT_BUILT, consumeOrRedden, migrateLabel } from './answer-reveal';
+import { consumeOrRedden, migrateLabel } from './answer-reveal';
 import type { GradeResult, QuestionMount } from './question';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { vectorProbes } from './vector-probes';
@@ -100,8 +100,6 @@ export interface DragTargetSpec<Extra> {
   hideLabelUntilReveal?: boolean;
   /** Where that label migrates to once graded, given the green answer arrow's tip. */
   gradedLabelPoint(correctTip: Vector3Tuple): Vector3Tuple;
-  /** Feedback lines for a wrong answer (a correct one is always "Correct!"). */
-  wrongFeedback: readonly string[];
   /** Fresh per-mount question state (arrows, counters) exposed to the hooks as `extra`. */
   createExtra(): Extra;
   /** Draw the question's fixed content, before the draggable answer goes on top. */
@@ -213,8 +211,9 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       });
     },
 
-    grade: (ctx): GradeResult => {
-      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.label) return NOT_BUILT;
+    grade: (ctx): GradeResult | null => {
+      // Not built yet: nothing to grade, so the host reports a not-ready scene.
+      if (!ctx.scene || !ctx.plane || !ctx.dot || !ctx.label) return null;
       const { scene, plane, dot, arrow, label } = ctx;
 
       const [gx, gy] = plane.pointToCoords(answerEnd(ctx));
@@ -248,7 +247,6 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       return {
         ok,
         correct: [...revealed],
-        feedback: ok ? ['Correct!'] : [...spec.wrongFeedback],
       };
     },
 

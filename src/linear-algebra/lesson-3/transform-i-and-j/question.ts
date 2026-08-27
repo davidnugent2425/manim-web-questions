@@ -10,10 +10,6 @@ const TARGET: Matrix2 = [
   [-3, 3],
   [0, -2],
 ];
-const WRONG_FEEDBACK = [
-  'Not quite.',
-  'The green arrows show where î and ĵ must land: the columns of the matrix.',
-];
 
 const createTransformIAndJ = createBasisTransformScene({
   question: 'transform-i-and-j',
@@ -21,7 +17,6 @@ const createTransformIAndJ = createBasisTransformScene({
   // This is the question that teaches reading a matrix off the basis vectors, so the
   // reveal breaks each answer arrow into its labelled components.
   revealComponents: true,
-  wrongFeedback: WRONG_FEEDBACK,
 });
 
 /** The TransformIAndJ question, addressable by the shell/catalog. */

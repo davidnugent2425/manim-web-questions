@@ -17,9 +17,7 @@ const PAIRS = [
 
 describe('gradeMultipleChoice', () => {
   it('accepts the correct option', () => {
-    const result = gradeMultipleChoice(0, OPTIONS);
-    expect(result.ok).toBe(true);
-    expect(result.feedback).toEqual(['Correct!']);
+    expect(gradeMultipleChoice(0, OPTIONS).ok).toBe(true);
   });
 
   it('rejects a wrong option', () => {
@@ -44,15 +42,11 @@ describe('gradeMultiSelect', () => {
   ] as const;
 
   it('accepts exactly the set of correct options, in any click order', () => {
-    const result = gradeMultiSelect([1, 0], MULTI);
-    expect(result.ok).toBe(true);
-    expect(result.feedback).toEqual(['Correct!']);
+    expect(gradeMultiSelect([1, 0], MULTI).ok).toBe(true);
   });
 
   it('rejects a partial selection (a correct option left unselected)', () => {
-    const result = gradeMultiSelect([0], MULTI);
-    expect(result.ok).toBe(false);
-    expect(result.feedback[0]).toBe('Not quite.');
+    expect(gradeMultiSelect([0], MULTI).ok).toBe(false);
   });
 
   it('rejects a selection that includes a wrong option', () => {
@@ -70,21 +64,15 @@ describe('gradeMultiSelect', () => {
 
 describe('gradeMatching', () => {
   it('is all-or-nothing: ok only when every pair matches', () => {
-    const result = gradeMatching(
-      { 0: 'Arrows in space', 1: 'Anything apt for vector math' },
-      PAIRS,
-    );
-    expect(result.ok).toBe(true);
-    expect(result.feedback).toEqual(['Correct!']);
+    expect(
+      gradeMatching({ 0: 'Arrows in space', 1: 'Anything apt for vector math' }, PAIRS).ok,
+    ).toBe(true);
   });
 
   it('is bad when any single pair is wrong', () => {
-    const result = gradeMatching(
-      { 0: 'Anything apt for vector math', 1: 'Arrows in space' },
-      PAIRS,
-    );
-    expect(result.ok).toBe(false);
-    expect(result.feedback[0]).toBe('Not quite.');
+    expect(
+      gradeMatching({ 0: 'Anything apt for vector math', 1: 'Arrows in space' }, PAIRS).ok,
+    ).toBe(false);
   });
 
   it('is bad when a pair is left unmatched', () => {

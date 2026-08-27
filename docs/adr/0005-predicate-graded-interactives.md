@@ -27,6 +27,7 @@ reject valid responses.
 - Questions can express geometric and algebraic conditions without hiding a single answer
   inside the scene implementation.
 - Every predicate-graded question still has a stable example for wrong-answer feedback and
-  visual explanation.
+  visual explanation (the `feedback` lines were later dropped and the reveal is that
+  feedback — see ADR-0006).
 - Hosts must treat `correct` as the answer revealed by the scene, not as a universal canonical
   answer shared by every valid response.

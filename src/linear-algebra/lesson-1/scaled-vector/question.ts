@@ -62,7 +62,6 @@ const createScaledVector = createDragTargetScene<Input>({
   labelLatex: LATEX_SCALED,
   labelPoint: scaledLabelPoint,
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0], tip[1] - LABEL_DOWN_BUFF, 0],
-  wrongFeedback: ['Not quite.', 'The green arrow shows the target vector.'],
   createExtra: () => ({ vDot: null, vArrow: null, hintCount: 0 }),
 
   decorate: async (ctx, { scene, plane, origin, dotRadius, isCurrent }) => {
