@@ -18,6 +18,11 @@ const lessonEntries = Object.fromEntries(
 );
 
 export default defineConfig({
+  // Figure media is emitted as files (via `?no-inline` imports) rather than base64-inlined
+  // into the lesson modules. A relative base makes each reference a
+  // `new URL('./assets/…', import.meta.url)` the consumer's bundler can resolve and copy,
+  // wherever the package sits in their tree.
+  base: './',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('../../src', import.meta.url)),
@@ -35,6 +40,12 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       external: ['manim-web'],
+      output: {
+        // Lib mode would otherwise emit media unhashed, beside the lesson modules at the
+        // package root: a subdirectory keeps the two apart and the hash lets a consumer
+        // cache a figure immutably.
+        assetFileNames: 'assets/[name]-[hash][extname]',
+      },
     },
   },
 });

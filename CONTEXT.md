@@ -23,10 +23,11 @@ lets you browse a single question.
   plain and JSON-serializable; the host renders it. This is what keeps a question
   framework-agnostic.
 - **Figure** — a question's illustration, carried as typed data rather than markup
-  (`{ kind: 'image', src, alt }`; ADR-0004). The asset is committed under
-  `src/assets/figures/` and the host renders it between prompt and answer widget. A figure is
-  presentational only: it never takes part in grading. Used where the source question showed a
-  pre-rendered animation, as opposed to an **interactive** the user manipulates.
+  (`{ kind: 'image' | 'video', src, alt }`; ADR-0004, ADR-0007). The asset is committed under
+  `src/assets/figures/` — a WebP still or, where the source question showed a pre-rendered
+  animation, a silent MP4 the shell loops — and the host renders it between prompt and answer
+  widget. A figure is presentational only: it never takes part in grading. This is the
+  pre-rendered counterpart to an **interactive** the user manipulates.
 - **Lesson** — the first-class navigation/quiz unit (≈ one 3Blue1Brown video's worth of
   questions). `Lesson { id, title, topic?, questions[] }` wraps questions in quiz order.
   `topic` is **optional, display-grade metadata** — a solo lesson omits it. The word is

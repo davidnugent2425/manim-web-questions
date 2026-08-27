@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/what-is-cross-product.png';
+import figure from '@/assets/figures/what-is-cross-product.webp?no-inline';
 
 const options = [
   { text: '$4$', isCorrect: true },

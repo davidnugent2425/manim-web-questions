@@ -5,7 +5,7 @@
 //   (BT-C)  the correct pair (-3,0) & (3,-2) => "Correct!", both vectors consumed, two
 //           green answer arrows with their component numbers, both labels green
 //   (BT-D)  one right + one wrong => "Not quite", only the wrong vector stays, in red
-//   (FIG)   a figure question renders its committed image with its alt text
+//   (FIG)   a figure question plays its committed animation, described for a screen reader
 //   (MS)    the select-all item grades the exact set of collapsing transformations
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
@@ -111,14 +111,20 @@ test.describe('lesson-3', () => {
       await h.openSingleQuestion(page);
     });
 
-    test('(FIG) the figure question renders its committed image', async ({ page }) => {
+    test('(FIG) the figure question plays its committed animation', async ({ page }) => {
       await h.pickQuestion(page, FIGURE_ID);
       const figure = page.locator('[data-test="figure"]');
       await expect(figure).toBeVisible();
-      await expect(figure).toHaveAttribute('alt', /transformation of a 2D grid/);
-      // The asset resolves (a broken src decodes to zero width).
+      // An animated figure is a muted, looping video rather than a GIF, and carries its
+      // description for a screen reader (a <video> has no alt).
+      await expect(figure).toHaveJSProperty('tagName', 'VIDEO');
+      await expect(figure).toHaveAttribute('aria-label', /transformation of a 2D grid/);
+      await expect(figure).toHaveJSProperty('loop', true);
+      await expect(figure).toHaveJSProperty('muted', true);
+      // The asset resolves, and plays unprompted.
+      await h.expectFigureRenders(page);
       await expect
-        .poll(async () => figure.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+        .poll(async () => figure.evaluate((video) => (video as HTMLVideoElement).currentTime))
         .toBeGreaterThan(0);
     });
 

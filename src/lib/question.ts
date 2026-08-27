@@ -68,10 +68,10 @@ export interface VideoExplanation {
 export type QuestionExplanation = TextExplanation | VideoExplanation;
 
 /**
- * A non-interactive illustration a question's prose refers to ("the animation shown"),
- * e.g. a rendered transformation animation. Like an explanation it is typed rather than
- * markup, so content carries no <img>/<iframe> and the shell decides how to present it.
- * `src` is a bundler-resolved asset URL; the image never participates in grading.
+ * A non-interactive still illustration a question's prose refers to. Like an explanation it
+ * is typed rather than markup, so content carries no <img>/<iframe> and the shell decides
+ * how to present it. `src` is a bundler-resolved asset URL; the image never participates in
+ * grading.
  */
 export interface ImageFigure {
   readonly kind: 'image';
@@ -80,7 +80,19 @@ export interface ImageFigure {
   readonly alt: string;
 }
 
-export type QuestionFigure = ImageFigure;
+/**
+ * A non-interactive *animated* illustration ("the animation shown"), carried as a silent
+ * video rather than an animated image: the same frames cost a fraction of a GIF's bytes.
+ * The shell plays it on a loop with no controls, so it reads as an animated figure.
+ */
+export interface VideoFigure {
+  readonly kind: 'video';
+  readonly src: string;
+  /** Accessible description of what the figure shows. */
+  readonly alt: string;
+}
+
+export type QuestionFigure = ImageFigure | VideoFigure;
 
 /** Plain, JSON-serializable question prose that the host renders (markdown + LaTeX). */
 export interface QuestionContent {

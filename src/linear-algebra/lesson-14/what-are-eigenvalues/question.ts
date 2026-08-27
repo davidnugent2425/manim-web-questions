@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/what-are-eigenvalues.gif';
+import figure from '@/assets/figures/what-are-eigenvalues.mp4?no-inline';
 
 const matchPairs = [
   { left: '$\\vec{v}$', right: '$4$' },
@@ -13,7 +13,7 @@ export const whatAreEigenvalues = defineQuestion({
   prompt:
     'The animation shows a transformation performed on two eigenvectors. Match the eigenvectors with their corresponding eigenvalues.',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: figure,
     alt: 'An animated transformation scaling two eigenvectors by different factors',
   },

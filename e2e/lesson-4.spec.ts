@@ -3,7 +3,7 @@
 //   (CT-A)  the composition interactive grades the composed target (-2,0) & (0,-2)
 //   (CT-B)  a wrong pair leaves both vectors red and still reveals both answer arrows
 //   (VID)   a video-explanation question builds the embed only once graded
-//   (FIG)   the composition figure question renders its committed image
+//   (FIG)   the composition figure question plays its committed animation
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
@@ -68,13 +68,11 @@ test.describe('lesson-4', () => {
       );
     });
 
-    test('(FIG) the composition figure question renders its committed image', async ({ page }) => {
+    test('(FIG) the composition figure question plays its committed animation', async ({
+      page,
+    }) => {
       await h.pickQuestion(page, FIGURE_ID);
-      const figure = page.locator('[data-test="figure"]');
-      await expect(figure).toBeVisible();
-      await expect
-        .poll(async () => figure.evaluate((img) => (img as HTMLImageElement).naturalWidth))
-        .toBeGreaterThan(0);
+      await h.expectFigureRenders(page);
     });
   });
 });

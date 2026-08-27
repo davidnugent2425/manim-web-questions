@@ -2,7 +2,7 @@
 // data: the host renders the options plus the typed figure, and grades against
 // `options[].isCorrect`.
 import { defineQuestion } from '@/lib/question';
-import twoTransformations from '@/assets/figures/two-transformations.gif';
+import twoTransformations from '@/assets/figures/two-transformations.mp4?no-inline';
 
 const options = [
   {
@@ -22,7 +22,7 @@ export const compositionAnimation = defineQuestion({
   title: 'The composition behind two transformations',
   prompt: 'Which of the transformations correctly represents the animation shown?',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: twoTransformations,
     // Describes the figure without answering the question it is asked about.
     alt: 'A 2D grid animated through two transformations, one after the other',

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,6 +44,51 @@ const requiredFiles = [
 for (const file of requiredFiles) {
   if (!packedFiles.includes(file)) throw new Error(`Tarball is missing ${file}`);
 }
+
+// Figure media ships as separate, cacheable files: never base64 inside the lesson modules,
+// which would make every consumer download every figure to read one question.
+const mediaFiles = packedFiles.filter((file) => /\.(webp|mp4)$/.test(file));
+if (mediaFiles.length === 0) throw new Error('Tarball ships no figure media as files');
+
+// The encodings a figure is committed in; a GIF costs several times the bytes of the same
+// frames as H.264, and a lossless still several times its WebP.
+const legacyMedia = packedFiles.filter((file) => /\.(gif|png|jpe?g)$/.test(file));
+if (legacyMedia.length > 0) {
+  throw new Error(`Tarball ships figure media as ${legacyMedia.join(', ')}`);
+}
+
+run('tar', ['-xzf', tarball, '-C', tarballDir]);
+const moduleFiles = packedFiles
+  .filter((file) => file.startsWith('package/dist/') && file.endsWith('.js'))
+  .map((file) => resolve(tarballDir, file));
+
+for (const file of moduleFiles) {
+  const source = await readFile(file, 'utf8');
+  if (source.includes('data:image/') || source.includes('data:video/')) {
+    throw new Error(`Inlined figure media found in ${file}`);
+  }
+}
+
+// Budgets sit just above what the package actually ships, so anything that costs a consumer
+// materially more bytes fails here rather than passing quietly.
+const assertUnderBudget = async (label, files, budget) => {
+  const bytes = (await Promise.all(files.map(async (file) => (await stat(file)).size))).reduce(
+    (total, size) => total + size,
+    0,
+  );
+  if (bytes > budget) {
+    throw new Error(`Packed ${label} total ${bytes} bytes, over the ${budget} budget`);
+  }
+};
+
+// Lesson modules are question data plus scene code; media inlined back into them shows up
+// here as megabytes.
+await assertUnderBudget('modules', moduleFiles, 192 * 1024);
+await assertUnderBudget(
+  'figure media',
+  mediaFiles.map((file) => resolve(tarballDir, file)),
+  1600 * 1024,
+);
 
 await writeFile(
   resolve(consumerDir, 'package.json'),

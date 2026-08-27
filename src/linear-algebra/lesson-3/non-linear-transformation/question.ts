@@ -1,7 +1,7 @@
 // MultipleChoiceQuestion — the lesson-3 "why is this not linear" item. Pure data: the host
 // renders the options plus the typed figure, and grades against `options[].isCorrect`.
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/non-linear-transformation.gif';
+import figure from '@/assets/figures/non-linear-transformation.mp4?no-inline';
 
 const options = [
   { text: 'The origin moves', isCorrect: true },
@@ -16,7 +16,7 @@ export const nonLinearTransformation = defineQuestion({
   prompt:
     'This animation shows a transformation being performed on a 2D plane. How do we know it is not a linear transformation?',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: figure,
     // Describes the figure without answering the question it is asked about.
     alt: 'An animated transformation of a 2D grid',

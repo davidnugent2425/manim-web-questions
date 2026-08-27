@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/signed-area-parallelogram.png';
+import figure from '@/assets/figures/signed-area-parallelogram.webp?no-inline';
 
 const options = [
   {

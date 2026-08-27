@@ -2,7 +2,7 @@
 // the host renders the options plus the typed figure, and grades against
 // `options[].isCorrect`.
 import { defineQuestion } from '@/lib/question';
-import transformAnimation from '@/assets/figures/transform-animation.gif';
+import transformAnimation from '@/assets/figures/transform-animation.mp4?no-inline';
 
 const options = [
   { text: '$\\begin{bmatrix}2 & -2 \\\\ -2 & 2 \\end{bmatrix}$', isCorrect: true },
@@ -16,7 +16,7 @@ export const transformMatrix = defineQuestion({
   title: 'The matrix behind a transformation',
   prompt: 'Which of these matrices represents the transformation shown in the animation?',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: transformAnimation,
     // Describes the figure without answering the question it is asked about.
     alt: 'An animated transformation of a 2D grid',

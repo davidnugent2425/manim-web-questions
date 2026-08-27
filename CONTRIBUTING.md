@@ -41,10 +41,21 @@ own prose. `id` must be unique, namespaced under its lesson id (e.g.
 `linear-algebra/lesson-1/<question>`), and addressable in the catalogue.
 
 A question that needs an illustration adds an optional **typed** `figure`
-(`{ kind: 'image', src, alt }`, see [ADR-0004](docs/adr/0004-question-figures.md)): commit the
-asset under `src/assets/figures/`, import it, and pass it as `src` with an `alt` describing
-what it shows. Content never carries `<img>` markup, and a figure is illustration only — it
-takes no part in grading. Reference: `.../lesson-3/transform-matrix/question.ts`.
+(`{ kind: 'image' | 'video', src, alt }`, see
+[ADR-0004](docs/adr/0004-question-figures.md) and
+[ADR-0007](docs/adr/0007-figure-media-ships-as-files.md)): commit the asset under
+`src/assets/figures/`, import it **with the `?no-inline` suffix** so the published package
+ships it as a file rather than base64 in the lesson module, and pass it as `src` with an
+`alt` describing what it shows. Content never carries `<img>` markup, and a figure is
+illustration only — it takes no part in grading. Reference:
+`.../lesson-3/transform-matrix/question.ts`.
+
+Figures are displayed 600 px wide, so keep the committed asset in the shape the rest are:
+a still is **WebP** capped at 1200 px (`ffmpeg -i in.png -vf "scale='min(1200,iw)':-2"
+-c:v libwebp -quality 82 out.webp`), and an animation is a silent **H.264 MP4** at its native
+width (`ffmpeg -i in.gif -movflags +faststart -pix_fmt yuv420p -c:v libx264 -crf 28 -an
+out.mp4`) carried as `kind: 'video'` — never a GIF, which costs several times the bytes for
+the same frames.
 
 ## Adding a lesson
 

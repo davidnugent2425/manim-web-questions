@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/other-eigenvectors.gif';
+import figure from '@/assets/figures/other-eigenvectors.mp4?no-inline';
 
 const options = [
   { text: '$\\begin{bmatrix} -2 \\\\ 2 \\end{bmatrix}$', isCorrect: true },
@@ -16,7 +16,7 @@ export const otherEigenvectors = defineQuestion({
     'The plot shows a transformation performed on one of its eigenvectors. Which of the following are also eigenvectors?',
   selection: 'multiple',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: figure,
     alt: 'An animated transformation scaling the eigenvector [1, -1] along its own span',
   },

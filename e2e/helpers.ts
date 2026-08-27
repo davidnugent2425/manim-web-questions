@@ -299,12 +299,18 @@ export const dragCorner = async (
 };
 
 /** Assert the current question's figure is on screen and its committed asset decoded (a
- * broken src decodes to zero width). */
+ * broken src decodes to zero width), whether it is a still image or an animation. */
 export const expectFigureRenders = async (page: Page): Promise<void> => {
   const figure = page.locator('[data-test="figure"]');
   await expect(figure).toBeVisible();
   await expect
-    .poll(async () => figure.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .poll(async () =>
+      figure.evaluate((element) =>
+        element instanceof HTMLVideoElement
+          ? element.videoWidth
+          : (element as HTMLImageElement).naturalWidth,
+      ),
+    )
     .toBeGreaterThan(0);
 };
 

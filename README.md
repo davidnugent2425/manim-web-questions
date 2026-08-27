@@ -242,7 +242,8 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   renderer lives in the module.
 
 For every question the shell renders `prompt` as markdown + LaTeX from content (`md.ts`),
-shows the optional typed `figure` (a committed image asset, described by `alt`), and presents
+shows the optional typed `figure` (a committed asset — a still image, or a silent looping
+video where the illustration animates — described by `alt`), and presents
 a typed `explanation` (prose, or a `video` embed the shell builds), so question prose and
 markup never live in a question module. See `docs/adr/` for the architecture decisions,
 `CONTEXT.md` for the shared vocabulary, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add

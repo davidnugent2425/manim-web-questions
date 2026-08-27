@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/transformed-parallelogram-numbered.png';
+import figure from '@/assets/figures/transformed-parallelogram-numbered.webp?no-inline';
 
 const options = [
   {

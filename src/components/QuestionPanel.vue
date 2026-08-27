@@ -164,9 +164,22 @@ const reset = (): void => {
     <!-- Prose always renders from content in the host DOM (markdown + math). -->
     <div class="prose" data-test="prompt" v-html="renderedPrompt"></div>
 
-    <!-- A figure is typed data (never markup in content); the shell presents it. -->
+    <!-- A figure is typed data (never markup in content); the shell presents it. An
+         animated figure plays silently on a loop, with its description on aria-label
+         because a <video> carries no alt. -->
+    <video
+      v-if="question.figure?.kind === 'video'"
+      data-test="figure"
+      class="figure"
+      :src="question.figure.src"
+      :aria-label="question.figure.alt"
+      autoplay
+      loop
+      muted
+      playsinline
+    ></video>
     <img
-      v-if="question.figure"
+      v-else-if="question.figure"
       data-test="figure"
       class="figure"
       :src="question.figure.src"

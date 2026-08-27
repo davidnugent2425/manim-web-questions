@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/parallelogram-area-x.png';
+import figure from '@/assets/figures/parallelogram-area-x.webp?no-inline';
 
 const options = [
   { text: '$3x$', isCorrect: true },

@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/which-are-eigenvectors.gif';
+import figure from '@/assets/figures/which-are-eigenvectors.mp4?no-inline';
 
 const options = [
   { text: '$\\vec{v}$', isCorrect: true },
@@ -15,7 +15,7 @@ export const whichAreEigenvectors = defineQuestion({
     'The animation shows a transformation performed on 3 vectors, along with the basis vectors. Which of the following vectors are eigenvectors of the transformation?',
   selection: 'multiple',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: figure,
     alt: 'An animated transformation of three vectors, two of which stay on their own span',
   },

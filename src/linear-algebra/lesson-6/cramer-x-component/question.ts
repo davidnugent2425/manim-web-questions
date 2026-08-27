@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/transformed-vector.png';
+import figure from '@/assets/figures/transformed-vector.webp?no-inline';
 
 const options = [
   {

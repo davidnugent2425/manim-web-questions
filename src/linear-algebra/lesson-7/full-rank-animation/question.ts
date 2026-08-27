@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/is-it-full-rank.gif';
+import figure from '@/assets/figures/is-it-full-rank.mp4?no-inline';
 
 const options = [
   { text: 'Yes', isCorrect: true },
@@ -12,7 +12,7 @@ export const fullRankAnimation = defineQuestion({
   title: 'Whether a transformation is full rank',
   prompt: 'Is the transformation shown in the animation full rank?',
   figure: {
-    kind: 'image',
+    kind: 'video',
     src: figure,
     alt: 'An animated transformation preserving the two-dimensional nature of a plane',
   },

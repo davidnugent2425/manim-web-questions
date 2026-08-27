@@ -69,11 +69,7 @@ test.describe('lesson-7', () => {
 
     test('full-rank figure renders', async ({ page }) => {
       await h.pickQuestion(page, FIGURE_ID);
-      const figure = page.locator('[data-test="figure"]');
-      await expect(figure).toBeVisible();
-      await expect
-        .poll(async () => figure.evaluate((img) => (img as HTMLImageElement).naturalWidth))
-        .toBeGreaterThan(0);
+      await h.expectFigureRenders(page);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/parallelepiped-volume.jpg';
+import figure from '@/assets/figures/parallelepiped-volume.webp?no-inline';
 
 const matchPairs = [
   {

@@ -1,5 +1,5 @@
 import { defineQuestion } from '@/lib/question';
-import figure from '@/assets/figures/3d-cross-product.jpg';
+import figure from '@/assets/figures/3d-cross-product.webp?no-inline';
 
 const options = [
   { text: '$\\vec{a}$', isCorrect: true },
