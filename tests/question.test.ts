@@ -7,17 +7,22 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/catalog';
 import { renderMarkdown } from '../src/lib/md';
-
-const questions = LESSONS[0].questions;
 import type {
   InteractiveQuestion,
   MatchingQuestion,
   MultipleChoiceQuestion,
 } from '../src/lib/question';
 
+const questions = LESSONS[0].questions;
+const questionById = (id: string) => {
+  const question = questions.find((candidate) => candidate.id === id);
+  if (!question) throw new Error(`Missing question: ${id}`);
+  return question;
+};
+
 describe('interactive questions', () => {
   it('narrows drag-vector to an interactive with a mount and prose content', () => {
-    const q = questions[0] as InteractiveQuestion;
+    const q = questionById('linear-algebra/lesson-1/drag-vector') as InteractiveQuestion;
     expect(q.id).toBe('linear-algebra/lesson-1/drag-vector');
     expect(q.type).toBe('interactive');
     expect(typeof q.mount).toBe('function');
@@ -27,7 +32,7 @@ describe('interactive questions', () => {
   });
 
   it('narrows add-vectors to an interactive with prose content', () => {
-    const q = questions[1] as InteractiveQuestion;
+    const q = questionById('linear-algebra/lesson-1/add-vectors') as InteractiveQuestion;
     expect(q.type).toBe('interactive');
     expect(q.prompt).toBe('Drag the blue sum vector to the correct position');
     expect(typeof q.mount).toBe('function');
@@ -40,7 +45,7 @@ describe('interactive questions', () => {
   });
 
   it('narrows scaled-vector to an interactive with prose content', () => {
-    const q = questions[4] as InteractiveQuestion;
+    const q = questionById('linear-algebra/lesson-1/scaled-vector') as InteractiveQuestion;
     expect(q.type).toBe('interactive');
     // The prompt carries the -2.5·v maths as data text, with no `###` header marker.
     expect(q.prompt).toBe('Drag the blue vector $-2.5 \\vec{v}$ into the correct position');
@@ -54,7 +59,7 @@ describe('interactive questions', () => {
 
 describe('matching question (lesson-1 characters)', () => {
   it('is a discriminated matching question with three correct pairs as data', () => {
-    const q = questions[2] as MatchingQuestion;
+    const q = questionById('linear-algebra/lesson-1/matching') as MatchingQuestion;
     expect(q.type).toBe('matching');
     expect(q.id).toBe('linear-algebra/lesson-1/matching');
     expect(q.matchPairs).toHaveLength(3);
@@ -77,7 +82,7 @@ describe('matching question (lesson-1 characters)', () => {
 
 describe('multiple-choice question (lesson-1 vector addition)', () => {
   it('is a discriminated multiple-choice question whose options carry isCorrect', () => {
-    const q = questions[3] as MultipleChoiceQuestion;
+    const q = questionById('linear-algebra/lesson-1/vector-addition') as MultipleChoiceQuestion;
     expect(q.type).toBe('multiple-choice');
     expect(q.id).toBe('linear-algebra/lesson-1/vector-addition');
     // The prompt mixes prose with LaTeX maths (vec + bmatrix) as data.

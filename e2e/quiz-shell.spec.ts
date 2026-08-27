@@ -1,9 +1,9 @@
 // Headless-browser suite for the quiz shell: the lesson list is the first page (`/`), and
 // picking a lesson runs its questions one-at-a-time with a final score. The lesson-1 quiz
-// has five questions in order: drag-vector (interactive), add-vectors (interactive),
-// matching (text), vector-addition (multiple-choice), scaled-vector (interactive).
+// has five questions in legacy order: matching (text), drag-vector (interactive),
+// vector-addition (multiple-choice), add-vectors (interactive), scaled-vector (interactive).
 //   (HOME)   `/` renders the lesson list (sixteen chapter rows), no question picker on the page
-//   (START)  picking the lesson starts Q1 of 5: progress, Check enabled, Next disabled,
+//   (START)  picking the lesson starts Q1 of 5: progress, Check disabled, Next disabled,
 //            and NO per-question Reset / no back-nav in quiz mode
 //   (SCORE)  a full run grades every question and lands on the score screen with the
 //            correct tally + per-question results list
@@ -16,6 +16,7 @@ import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
 const LESSON_ID = 'linear-algebra/lesson-1';
+const DRAG_ID = 'linear-algebra/lesson-1/drag-vector';
 const TOTAL = 5;
 /** A question whose explanation is prose with a bullet list in it. */
 const LIST_EXPLANATION_ID = 'linear-algebra/lesson-8/matrix-shape-2d-to-3d';
@@ -80,15 +81,15 @@ test.describe('lesson-first quiz shell', () => {
     await expect(page.locator('[data-test="dev-browse"]')).toBeVisible(); // dev e2e server
   });
 
-  test('(START) picking the lesson starts Q1 of 5 with Check enabled, Next disabled, no Reset', async ({
+  test('(START) picking the lesson starts Q1 of 5 with Check disabled, Next disabled, no Reset', async ({
     page,
   }) => {
     await page.goto('/');
     await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
     await expect(page.locator('[data-test="progress"]')).toHaveText(`Q 1 of ${TOTAL}`);
-    // Q1 is drag-vector (interactive): the scene decides answerability, so Check is enabled.
-    await expect(page.locator('[data-test="check"]')).toBeEnabled();
+    await expect(page.locator('[data-test="matching-left"] button')).toHaveCount(3);
+    await expect(page.locator('[data-test="check"]')).toBeDisabled();
     // Next is gated on grading; nothing is graded yet.
     await expect(page.locator('[data-test="next"]')).toBeDisabled();
     // No per-question Reset in quiz mode.
@@ -124,8 +125,8 @@ test.describe('lesson-first quiz shell', () => {
   test('(GRID) one grid unit is the same distance across as down (square cells)', async ({
     page,
   }) => {
-    await page.goto('/');
-    await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
+    await h.openSingleQuestion(page);
+    await h.pickQuestion(page, DRAG_ID);
     await h.waitScene(page);
 
     const origin = (await h.gridToScreen(page, 0, 0))!;
@@ -134,16 +135,11 @@ test.describe('lesson-first quiz shell', () => {
     expect(Math.abs(right.x - origin.x)).toBeCloseTo(Math.abs(up.y - origin.y), 1);
   });
 
-  test('(ADVANCE) grading Q1 (initially wrong) unlocks Next and moves to Q2, never backward', async ({
-    page,
-  }) => {
+  test('(ADVANCE) answering Q1 unlocks Next and moves to Q2, never backward', async ({ page }) => {
     await page.goto('/');
     await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
-    await h.waitScene(page);
 
-    await page.locator('[data-test="check"]').click();
-    await expect(page.locator('[data-test="next"]')).toBeEnabled();
-    await page.locator('[data-test="next"]').click();
+    await answerMatchingCorrect(page);
     // Only forward: Q2 of 5, no way back to Q1 and no per-question reset.
     await expect(page.locator('[data-test="progress"]')).toHaveText(`Q 2 of ${TOTAL}`);
     await expect(page.locator('[data-test="reset"]')).toHaveCount(0);
@@ -155,32 +151,32 @@ test.describe('lesson-first quiz shell', () => {
     await page.goto('/');
     await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
-    // Q1 drag-vector — answer CORRECT (-3,-3) to prove interactive-ok flows through the quiz.
+    // Q1 matching — correct pairing => ok.
+    await answerMatchingCorrect(page);
+
+    // Q2 drag-vector — answer CORRECT (-3,-3) to prove interactive-ok flows through the quiz.
     await h.waitScene(page);
     await dragCurrentTo(page, [-3, -3]);
     await checkAndNext(page);
 
-    // Q2 add-vectors — answer wrong (leave the dot on its incorrect start), still counts.
+    // Q3 vector-addition (multiple-choice) — correct option => ok.
+    await answerMcqCorrect(page);
+
+    // Q4 add-vectors — answer wrong (leave the dot on its incorrect start), still counts.
     await h.waitScene(page);
     await checkAndNext(page);
-
-    // Q3 matching — correct pairing => ok.
-    await answerMatchingCorrect(page);
-
-    // Q4 vector-addition (multiple-choice) — correct option => ok.
-    await answerMcqCorrect(page);
 
     // Q5 scaled-vector — answer wrong (leave the dot), still counts.
     await h.waitScene(page);
     await checkAndNext(page);
 
-    // Results: Q1/Q3/Q4 correct, Q2/Q5 wrong => 3 of 5.
+    // Results: Q1/Q2/Q3 correct, Q4/Q5 wrong => 3 of 5.
     await expect(page.locator('[data-test="results"]')).toBeVisible();
     await expect(page.locator('[data-test="score"]')).toContainText(`3 of ${TOTAL} correct`);
     await expect(page.locator(`[data-test="result-0"]`)).toContainText('✓');
-    await expect(page.locator(`[data-test="result-1"]`)).toContainText('✗');
+    await expect(page.locator(`[data-test="result-1"]`)).toContainText('✓');
     await expect(page.locator(`[data-test="result-2"]`)).toContainText('✓');
-    await expect(page.locator(`[data-test="result-3"]`)).toContainText('✓');
+    await expect(page.locator(`[data-test="result-3"]`)).toContainText('✗');
     await expect(page.locator(`[data-test="result-4"]`)).toContainText('✗');
     await expect(page.locator('[data-test="retake"]')).toBeVisible();
   });
@@ -192,15 +188,16 @@ test.describe('lesson-first quiz shell', () => {
     await page.locator(`[data-test="lesson-start-${LESSON_ID}"]`).click();
 
     // Grade just Q1, then advance to Q2 so a retake has something to clear.
-    await h.waitScene(page);
-    await checkAndNext(page);
+    await answerMatchingCorrect(page);
     await expect(page.locator('[data-test="progress"]')).toHaveText(`Q 2 of ${TOTAL}`);
 
     // There's no way to finish without grading the rest on this path; retake is only on the
-    // results screen. Instead grade through Q2 wrong + Q3/Q4 correct + Q5 wrong to reach it.
+    // results screen. Instead grade through Q2 wrong + Q3 correct + Q4/Q5 wrong to reach it.
+    await h.waitScene(page);
     await checkAndNext(page); // Q2 wrong
-    await answerMatchingCorrect(page); // Q3
-    await answerMcqCorrect(page); // Q4
+    await answerMcqCorrect(page); // Q3
+    await h.waitScene(page);
+    await checkAndNext(page); // Q4 wrong
     await h.waitScene(page);
     await checkAndNext(page); // Q5 wrong -> results
 

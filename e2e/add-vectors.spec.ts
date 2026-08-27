@@ -8,14 +8,14 @@
 //        locks, both transparent parallelogram hint arrows appear
 //   (D)  Check Answer wrong => red sum, green answer arrow + hint arrows still drawn,
 //        sum label migrates to (5,-2) − 0.5y and turns green
-//   (E)  the shell picker lists both lesson-1 questions; default is drag-vector and
+//   (E)  the shell picker defaults to matching in legacy quiz order and
 //        switching mounts add-vectors
 //   (G)  reset restores a fresh, interactive scene without reloading
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
 const ADD_ID = 'linear-algebra/lesson-1/add-vectors';
-const DRAG_ID = 'linear-algebra/lesson-1/drag-vector';
+const MATCH_ID = 'linear-algebra/lesson-1/matching';
 const CORRECT = [5, -2] as const;
 const START = [0, 2] as const;
 const GRID = 0.5;
@@ -123,18 +123,11 @@ test.describe('add-vectors', () => {
     expect(err).toBeLessThan(0.6);
   });
 
-  test('(E) shell picker lists both questions; default mounts drag-vector; switching mounts add-vectors', async ({
-    page,
-  }) => {
+  test('(E) shell picker defaults to matching; switching mounts add-vectors', async ({ page }) => {
     await h.openSingleQuestion(page); // fresh, no pick
-    await h.waitScene(page);
 
-    // Default selection is drag-vector.
-    await expect(page.locator('[data-test="question-picker"]')).toHaveValue(DRAG_ID);
-    await expect(page.locator('[data-test="prompt"]')).toContainText(
-      'Drag the vector into the correct position',
-    );
-    expect((await h.readGrid(page))![0]).toBeCloseTo(-1, 5); // drag-vector start
+    await expect(page.locator('[data-test="question-picker"]')).toHaveValue(MATCH_ID);
+    await expect(page.locator('[data-test="matching-left"] button')).toHaveCount(3);
 
     // Switch to add-vectors -> new scene mounts.
     await h.pickQuestion(page, ADD_ID);

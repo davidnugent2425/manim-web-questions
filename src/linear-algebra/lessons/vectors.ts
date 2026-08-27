@@ -12,5 +12,5 @@ export const vectors: Lesson = defineLesson({
   topic: 'linear-algebra',
   chapter: 1,
   video: { youtubeId: 'fNk_zzaMoSs' },
-  questions: [dragVector, addVectors, matching, vectorAddition, scaledVector],
+  questions: [matching, dragVector, vectorAddition, addVectors, scaledVector],
 });

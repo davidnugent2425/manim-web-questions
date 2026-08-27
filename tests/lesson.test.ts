@@ -84,12 +84,12 @@ describe('lesson catalogue shape', () => {
 
   it('lesson-1 wraps the five questions in lesson order', () => {
     expect(LESSONS[0].questions).toHaveLength(5);
-    expect(LESSONS[0].questions.map((q) => q.type)).toEqual([
-      'interactive',
-      'interactive',
-      'matching',
-      'multiple-choice',
-      'interactive',
+    expect(LESSONS[0].questions.map((q) => q.id)).toEqual([
+      'linear-algebra/lesson-1/matching',
+      'linear-algebra/lesson-1/drag-vector',
+      'linear-algebra/lesson-1/vector-addition',
+      'linear-algebra/lesson-1/add-vectors',
+      'linear-algebra/lesson-1/scaled-vector',
     ]);
   });
 

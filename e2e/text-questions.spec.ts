@@ -206,7 +206,7 @@ test.describe('shell text questions', () => {
   test('(NAV) switching text -> interactive re-mounts the canvas (regression)', async ({
     page,
   }) => {
-    // Land on an interactive (drag-vector is the default) and give it time to mount.
+    await h.pickQuestion(page, DRAG_ID);
     await expect(page.locator('[data-test="host"] canvas')).toHaveCount(1);
 
     // Go to a text question: the v-if'd canvas host is removed from the DOM.

@@ -9,11 +9,13 @@
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
+const DRAG_ID = 'linear-algebra/lesson-1/drag-vector';
 const GRID = 0.5;
 
 test.describe('drag-vector', () => {
   test.beforeEach(async ({ page }) => {
     await h.openSingleQuestion(page);
+    await h.pickQuestion(page, DRAG_ID);
     await h.waitScene(page);
   });
 
