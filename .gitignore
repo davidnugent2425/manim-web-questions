@@ -8,6 +8,10 @@ node_modules/
 dist/
 coverage/
 
+# Playwright artifacts
+test-results/
+playwright-report/
+
 # Local env / editor cruft
 *.local
 .DS_Store

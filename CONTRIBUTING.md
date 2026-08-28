@@ -25,15 +25,19 @@ flagship consumer).
 4. **Keep state out of globals.** Per-mount context lives in the `createCtx` object; no
    `window.*` pollution (the dev-only `__test` hook is the sanctioned exception).
 5. **Supply a dev-only test hook.** `devHook(ctx)` returns a `window.__test` object
-   (grid→screen mapping, position read-back, color read-back) so a consumer's browser
-   e2e can drive the scene deterministically. The factory strips it from production
-   builds automatically.
+   (grid→screen mapping, position read-back, color read-back) so browser e2e — this
+   repo's suite and any consumer's — can drive the scene deterministically. The factory
+   strips it from production builds automatically.
 
 ## Test it
 
 Pure logic (coordinate math, snapping, grading, matrices, state machine, epochs, rails,
 targets) gets a Vitest unit test under `tests/`. Rendered/interactive behavior is proven
-by consumers' browser e2e suites — this repo carries no browser tests today.
+by the Playwright suite under `e2e/`: `e2e/harness/` is a plain HTML page (`pnpm dev`)
+that mounts package-owned fixture scenes — one per scene family, plus grading/constraint
+variants — and the specs drive them through the harness's Check/Reset controls and the
+dev-only `window.__test` probes. New scene-family behavior gets a fixture + spec here;
+consumer repos keep their own e2e for content and host integration.
 
 ## Local check
 
@@ -41,6 +45,8 @@ by consumers' browser e2e suites — this repo carries no browser tests today.
 pnpm install
 pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
 pnpm build
+pnpm exec playwright install chromium   # once
+pnpm test:e2e
 npm pack --dry-run
 ```
 

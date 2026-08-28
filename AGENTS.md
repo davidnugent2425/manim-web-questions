@@ -4,12 +4,15 @@
 
 - `pnpm install` — install dependencies (pnpm; supply-chain age gate is active)
 - `pnpm build` — library build (`dist/index.js` + `dist/types/`)
+- `pnpm dev` — e2e harness dev server on http://localhost:8080
 - `pnpm test` — unit tests (Vitest)
+- `pnpm test:e2e` — Playwright browser tests against the harness (requires installed
+  Chromium: `pnpm exec playwright install chromium`)
 - `pnpm typecheck` / `pnpm lint` / `pnpm format` / `pnpm format:check`
 - `npm pack --dry-run` — inspect the publishable tarball
 
-CI runs typecheck, lint, `format:check`, unit tests, build, and the pack dry-run on
-every push.
+CI runs typecheck, lint, `format:check`, unit tests, build, the browser e2e suite, and
+the pack dry-run on every push.
 
 ## Development flow (tests-first)
 
@@ -19,8 +22,9 @@ every push.
   Never write the whole batch of tests first, then the whole batch of implementation.
 - **Agree seams before writing tests**; tests live only at agreed seams. Pure-logic
   seams (`src/`) get Vitest unit tests under `tests/`; rendered/interactive seams
-  (plane, math text, grab, arrow, the scene families) are covered by consumers'
-  browser e2e suites, not unit mocks.
+  (plane, math text, grab, arrow, the scene families) are covered by the Playwright
+  suite under `e2e/` — specs drive package-owned fixture scenes through the
+  `e2e/harness/` page — not unit mocks.
 - Unit-test expectations must be **independent** (known-good literals), never recomputed
   the same way the code computes them.
 - Refactoring and code style are handled in review, not during the red→green loop.

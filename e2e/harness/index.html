@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>manim-web-questions e2e harness</title>
+    <style>
+      body {
+        background: #111;
+        color: #eee;
+        font-family: sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <select data-test="question-picker"></select>
+    <div data-test="host"></div>
+    <div>
+      <button data-test="check">Check Answer</button>
+      <button data-test="reset">Reset</button>
+    </div>
+    <p data-test="verdict"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

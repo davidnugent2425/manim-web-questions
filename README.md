@@ -87,8 +87,13 @@ pnpm add @davidnugent2425/manim-web-questions@dev
 pnpm install
 pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
 pnpm build       # dist/index.js + dist/types/
+pnpm exec playwright install chromium   # once
+pnpm test:e2e    # browser mechanics suite against the e2e/harness fixtures
 npm pack --dry-run
 ```
+
+`pnpm dev` serves the e2e harness (a plain HTML page mounting the fixture scenes) on
+http://localhost:8080 for interactive poking.
 
 CI runs all of these on every push. Publishing is manual — see
 [RELEASING.md](RELEASING.md).

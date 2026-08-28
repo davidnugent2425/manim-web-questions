@@ -40,10 +40,12 @@
   "sideEffects": false,
   "scripts": {
     "build": "vite build && tsc --project tsconfig.build.json",
+    "dev": "vite --config vite.e2e.config.ts",
     "prepack": "pnpm build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -52,6 +54,7 @@
     "manim-web": "^0.3.24"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@types/node": "^26.2.0",
     "eslint": "^10.8.1",
     "eslint-config-prettier": "^10.1.8",

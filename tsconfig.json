@@ -17,5 +17,12 @@
     "moduleDetection": "force",
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "e2e/**/*.ts",
+    "vite.config.ts",
+    "vite.e2e.config.ts",
+    "playwright.config.ts"
+  ]
 }

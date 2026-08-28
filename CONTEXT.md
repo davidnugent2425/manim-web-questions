@@ -51,9 +51,13 @@ build, grade, teardown?, devHook? })`: owns the build epoch, state machine, life
 - **Build epoch** (`epoch.ts`) — the counter that invalidates in-flight async build work
   when a scene is reset or disposed mid-build.
 - **Dev test hook** — `devHook(ctx)` returns a `window.__test` object (grid→screen
-  mapping, position read-back, color read-back) so a consumer's browser e2e can drive
-  the scene deterministically. Stripped from production builds
-  (`import.meta.env.DEV`).
+  mapping, position read-back, color read-back) so browser e2e — this repo's own suite
+  and any consumer's — can drive the scene deterministically. Stripped from production
+  builds (`import.meta.env.DEV`).
+- **Harness / fixture** — `e2e/harness/` is the plain HTML dev page (`pnpm dev`) with a
+  fixture picker, scene host, Check/Reset buttons, and a verdict line; `fixtures.ts`
+  defines one package-owned scene per family (plus grading/constraint variants) that the
+  Playwright specs under `e2e/` exercise.
 - **Theme** (`theme.ts`) — the faithful 3b1b/manim palette, fonts, and arrow sizing
   constants scenes draw with.
 
