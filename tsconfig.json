@@ -15,19 +15,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "moduleDetection": "force",
-    "jsx": "preserve",
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "types": ["vite/client"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue",
-    "tests/**/*.ts",
-    "packages/manim-web-questions/src/**/*.ts",
-    "packages/manim-web-questions/tests/**/*.ts"
-  ]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
 }

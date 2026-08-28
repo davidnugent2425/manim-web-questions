@@ -1,48 +1,52 @@
 {
-  "name": "community-3b1b-quizzes-shell",
-  "private": true,
-  "version": "0.0.0",
+  "name": "@davidnugent2425/manim-web-questions",
+  "version": "0.1.0-dev.0",
+  "description": "Graded interactive manim-web scenes: a framework-agnostic mount/grade contract, reusable scene families, and an interaction kit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidnugent2425/manim-web-questions.git"
+  },
+  "homepage": "https://github.com/davidnugent2425/manim-web-questions#readme",
   "type": "module",
   "packageManager": "pnpm@11.23.0",
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
   "scripts": {
-    "dev": "vite",
-    "dev:host": "vite --host 0.0.0.0",
-    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
-    "build:package": "pnpm --dir packages/questions build",
-    "build:manim-web-questions": "pnpm --dir packages/manim-web-questions build",
-    "pack:package": "pnpm --dir packages/questions pack",
-    "test:package": "node scripts/test-packed-package.mjs",
-    "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "katex": "^0.18.4",
-    "manim-web": "^0.3.24",
-    "manim-web-questions": "workspace:*",
-    "vue": "^3.5.41"
+    "manim-web": "^0.3.24"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
     "@types/node": "^26.2.0",
-    "@vitejs/plugin-vue": "^6.0.8",
-    "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.8.1",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-vue": "^10.10.0",
     "prettier": "^3.9.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.67.0",
     "vite": "^8.2.1",
-    "vitest": "^4.1.10",
-    "vue-tsc": "^3.3.10"
+    "vitest": "^4.1.10"
   }
 }
