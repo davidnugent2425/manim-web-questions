@@ -5,10 +5,6 @@ A scene renders to a `<canvas>`, the reader manipulates it (drag, click) to answ
 host grades it through a small typed API. No UI framework is required on either side, and
 the only runtime dependency is `manim-web`.
 
-| Drag a vector onto a target                                                                                    | Drag î and ĵ to transform space                                                                  | Drag polygon corners                                                                          |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| ![A draggable vector labelled with the column vector it should match, on a grid](docs/images/drag-target.webp) | ![The basis vectors v and w dragged to span a shaded parallelogram](docs/images/basis-span.webp) | ![A shaded polygon whose corners are draggable dots on a grid](docs/images/polygon-free.webp) |
-
 ## Install
 
 > Not on the public registry yet. Once it lands the install line becomes
@@ -65,7 +61,12 @@ package-wide theme that defaults to the familiar 3b1b look.
 [**Scene families, options and the interaction kit**](src/README.md) covers all of that in
 detail, including a plain-HTML host and a Vue host you can copy.
 [community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes) is a
-full Vue host built on this package, with fourteen lessons of linear-algebra questions.
+full Vue host built on this package, with fourteen lessons of linear-algebra questions. Its
+lesson list, and one of its questions running a scene from here:
+
+| A host built on this package                                                                                                    | One of its graded scenes                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ![The community-3b1b-quizzes lesson list, one row per chapter with a poster and a start link](docs/images/quizzes-lessons.webp) | ![The basis vectors dragged to shear a shaded parallelogram over a grid](docs/images/quizzes-interactive.webp) |
 
 ## Develop
 
