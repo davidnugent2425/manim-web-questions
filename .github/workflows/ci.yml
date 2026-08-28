@@ -36,11 +36,11 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Build manim-web-questions package
-        run: pnpm build:manim-web-questions
-
       - name: Install Playwright Chromium (+ system deps)
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Browser e2e parity tests
+      - name: Browser e2e tests
         run: pnpm test:e2e
+
+      - name: Pack dry-run (proves the publishable tarball shape)
+        run: npm pack --dry-run

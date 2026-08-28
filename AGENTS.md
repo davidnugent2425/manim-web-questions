@@ -3,11 +3,16 @@
 ## Commands & feedback
 
 - `pnpm install` — install dependencies (pnpm; supply-chain age gate is active)
-- `pnpm dev` — dev server on http://localhost:8080
-- `pnpm build` — typecheck (`vue-tsc -b`) then production build
+- `pnpm build` — library build (`dist/index.js` + `dist/types/`)
+- `pnpm dev` — e2e harness dev server on http://localhost:8080
 - `pnpm test` — unit tests (Vitest)
-- `pnpm test:e2e` — Playwright browser tests (requires installed Chromium)
-- `pnpm typecheck` / `pnpm lint` / `pnpm format`
+- `pnpm test:e2e` — Playwright browser tests against the harness (requires installed
+  Chromium: `pnpm exec playwright install chromium`)
+- `pnpm typecheck` / `pnpm lint` / `pnpm format` / `pnpm format:check`
+- `npm pack --dry-run` — inspect the publishable tarball
+
+CI runs typecheck, lint, `format:check`, unit tests, build, the browser e2e suite, and
+the pack dry-run on every push.
 
 ## Development flow (tests-first)
 
@@ -16,16 +21,17 @@
   minimum implementation to make it green (GREEN). Repeat for the next slice.
   Never write the whole batch of tests first, then the whole batch of implementation.
 - **Agree seams before writing tests**; tests live only at agreed seams. Pure-logic
-  seams (`src/lib/`, `packages/manim-web-questions/src/`) get Vitest unit tests;
-  rendered/interactive seams (plane, math text, grab, arrow, the question scene, the
-  shell) are covered by Playwright e2e, not unit mocks.
+  seams (`src/`) get Vitest unit tests under `tests/`; rendered/interactive seams
+  (plane, math text, grab, arrow, the scene families) are covered by the Playwright
+  suite under `e2e/` — specs drive package-owned fixture scenes through the
+  `e2e/harness/` page — not unit mocks.
 - Unit-test expectations must be **independent** (known-good literals), never recomputed
   the same way the code computes them.
 - Refactoring and code style are handled in review, not during the red→green loop.
 
 ## Review flow
 
-Once a change is green (typecheck, lint, unit, build, e2e) and before it is submitted for
+Once a change is green (typecheck, lint, unit, build) and before it is submitted for
 review, self-review it along two axes: **Standards** (does it follow this repo's
 documented conventions?) and **Spec** (does it do what was actually asked?), each in its
 own sub-agent so neither pollutes the other's context, reported separately. Matt Pocock's
@@ -45,6 +51,12 @@ contributor's own agent environment rather than in this repo's source control.
 `CONTEXT.md` holds the shared domain vocabulary; read it before working here and use
 its terms.
 
+## Publishing
+
+Never publish from automation — publishing is manual and maintainer-only (see the
+README's publishing note). All publishes go to the user-scoped
+`@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
+
 ## Docs layout
 
 Committed & durable: `README.md`, `CONTEXT.md`, `docs/adr/`.
@@ -54,5 +66,4 @@ Transient planning artifacts (specs, tickets, handoffs, research notes) live und
 ## Source hygiene
 
 Commit code and durable docs only. Source code carries no comments referencing
-planning artifacts (spec files, ticket numbers, "per the plan"). Public-facing docs
-describe adding new questions only.
+planning artifacts (spec files, ticket numbers, "per the plan").
