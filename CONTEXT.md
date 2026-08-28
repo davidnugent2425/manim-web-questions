@@ -52,8 +52,9 @@ build, grade, teardown?, devHook? })`: owns the build epoch, state machine, life
   when a scene is reset or disposed mid-build.
 - **Dev test hook** — `devHook(ctx)` returns a `window.__test` object (grid→screen
   mapping, position read-back, color read-back) so browser e2e — this repo's own suite
-  and any consumer's — can drive the scene deterministically. Stripped from production
-  builds (`import.meta.env.DEV`).
+  and any consumer's — can drive the scene deterministically. Registered in dev builds
+  (`import.meta.env.DEV`); in the packaged build a consumer opts in at runtime with
+  `enableTestHook()`.
 - **Harness / fixture** — `e2e/harness/` is the plain HTML dev page (`pnpm dev`) with a
   fixture picker, scene host, Check/Reset buttons, and a verdict line; `fixtures.ts`
   defines one package-owned scene per family (plus grading/constraint variants) that the

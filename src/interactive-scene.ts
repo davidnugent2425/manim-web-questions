@@ -28,9 +28,21 @@ export interface InteractiveSceneParts<Ctx extends SceneCtx> {
   grade(ctx: Ctx): GradeResult | null;
   /** Optional per-question resource teardown (runs under the factory's lifecycle). */
   teardown?(ctx: Ctx): void;
-  /** Dev/test probe object (browser e2e); stripped from production builds via DEV. */
+  /** Dev/test probe object (browser e2e); registered only in dev builds or after
+   * `enableTestHook()`. */
   devHook?(ctx: Ctx): Record<string, unknown>;
 }
+
+// Whether a consumer has opted in to `window.__test` registration at runtime.
+let testHookEnabled = false;
+
+/** Opt in to `window.__test` probe registration at runtime. Dev builds register the
+ * hook unconditionally; a consumer of the packaged build (where `import.meta.env.DEV`
+ * has been compiled away) calls this before mounting — typically guarded by its own
+ * dev flag — to drive browser e2e against its scenes. */
+export const enableTestHook = (): void => {
+  testHookEnabled = true;
+};
 
 export const createInteractiveScene = <Ctx extends SceneCtx>(
   parts: InteractiveSceneParts<Ctx>,
@@ -69,8 +81,9 @@ export const createInteractiveScene = <Ctx extends SceneCtx>(
       onState: state.onState,
     };
 
-    // Dev/test hook for browser e2e — stripped from production builds (import.meta.env.DEV).
-    if (import.meta.env.DEV) {
+    // Dev/test hook for browser e2e — on in dev builds, otherwise opt-in via
+    // enableTestHook().
+    if (import.meta.env.DEV || testHookEnabled) {
       const w = window as unknown as Record<string, unknown>;
       w.__test = parts.devHook?.(ctx) ?? {};
     }
