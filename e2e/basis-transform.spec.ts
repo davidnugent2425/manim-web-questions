@@ -1,9 +1,5 @@
 // Headless-browser suite for the basis-transform scene family:
 //   basis-transform: exact-matrix grading with a live grid and component reveal
-//     (BT-A) starts with î and ĵ on the untransformed basis
-//     (BT-B) a drag snaps to whole grid units and the live grid follows
-//     (BT-C) the correct pair -> Correct!, both consumed, two green answer arrows
-//     (BT-D) one right, one wrong -> Not quite, only the wrong vector stays (red)
 //   basis-span: predicate grading over a shaded span, no live grid, numbered axes
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
@@ -21,7 +17,7 @@ test.describe('basis-transform', () => {
     await h.openFixture(page, 'basis-transform');
   });
 
-  test('(BT-A) starts with î and ĵ on the untransformed basis', async ({ page }) => {
+  test('starts with î and ĵ on the untransformed basis', async ({ page }) => {
     await expect(page.locator('[data-test="host"] canvas')).toHaveCount(1);
 
     const grid = (await h.basisGrid(page))!;
@@ -35,7 +31,7 @@ test.describe('basis-transform', () => {
     expect(colors.j.toUpperCase()).toBe(YELLOW);
   });
 
-  test('(BT-B) a drag snaps to the grid and the live grid follows', async ({ page }) => {
+  test('a drag snaps to the grid and the live grid follows', async ({ page }) => {
     const before = (await h.transformedSize(page))!;
 
     // Aim past (3,0) by more than a half unit: the drop still snaps back to (3,0),
@@ -54,11 +50,9 @@ test.describe('basis-transform', () => {
     expect(after.height).toBeCloseTo(before.height, 1);
   });
 
-  test('(BT-C) the correct pair -> Correct!, both consumed, two green answer arrows', async ({
-    page,
-  }) => {
-    await h.dragBasis(page, [1, 0], TARGET_I);
-    await h.dragBasis(page, [0, 1], TARGET_J);
+  test('the correct pair -> Correct!, both consumed, two green answer arrows', async ({ page }) => {
+    await h.dragGrid(page, [1, 0], TARGET_I);
+    await h.dragGrid(page, [0, 1], TARGET_J);
 
     const dropped = (await h.basisGrid(page))!;
     expect(dropped.i[0]).toBeCloseTo(TARGET_I[0], 5);
@@ -85,17 +79,31 @@ test.describe('basis-transform', () => {
     expect(labels.j.toUpperCase()).toBe(GREEN);
   });
 
-  test('(BT-D) one right, one wrong -> Not quite, only the wrong vector stays (red)', async ({
-    page,
-  }) => {
-    await h.dragBasis(page, [1, 0], TARGET_I);
-    await h.dragBasis(page, [0, 1], [2, 2]);
+  test('one right, one wrong -> Not quite, only the wrong vector stays (red)', async ({ page }) => {
+    await h.dragGrid(page, [1, 0], TARGET_I);
+    await h.dragGrid(page, [0, 1], [2, 2]);
     await page.locator('[data-test="check"]').click();
 
     await expect(page.locator('[data-test="verdict"]')).toContainText('Not quite');
     expect(await h.basisVisible(page)).toEqual({ i: false, j: true });
     expect((await h.basisColors(page))!.j.toUpperCase()).toBe(RED);
     expect(await h.hintArrowCount(page)).toBe(2);
+  });
+
+  test('reset restores the untransformed basis without reloading', async ({ page }) => {
+    await h.dragGrid(page, [1, 0], [2, 2]);
+    await page.locator('[data-test="check"]').click();
+    await expect(page.locator('[data-test="verdict"]')).toContainText('Not quite');
+
+    await page.locator('[data-test="reset"]').click();
+    await h.waitScene(page);
+    await expect(page.locator('[data-test="check"]')).toBeEnabled();
+    await expect(page.locator('[data-test="verdict"]')).toHaveText('');
+    const grid = (await h.basisGrid(page))!;
+    expect(grid.i[0]).toBeCloseTo(1, 5);
+    expect(grid.i[1]).toBeCloseTo(0, 5);
+    expect(grid.j[0]).toBeCloseTo(0, 5);
+    expect(grid.j[1]).toBeCloseTo(1, 5);
   });
 });
 
@@ -110,7 +118,7 @@ test.describe('basis-span', () => {
   });
 
   test('the shaded span follows the pair', async ({ page }) => {
-    await h.dragBasis(page, [1, 0], [-3, 0]);
+    await h.dragGrid(page, [1, 0], [-3, 0]);
     await expect
       .poll(async () => h.spanGrid(page))
       .toEqual([
@@ -125,8 +133,8 @@ test.describe('basis-span', () => {
     page,
   }) => {
     // v x w = 3 with w at (0, 3) and v at (1, 0): area 3, v to the right of w.
-    await h.dragBasis(page, [1, 0], [0, 3]);
-    await h.dragBasis(page, [0, 1], [1, 0]);
+    await h.dragGrid(page, [1, 0], [0, 3]);
+    await h.dragGrid(page, [0, 1], [1, 0]);
     await page.locator('[data-test="check"]').click();
 
     await expect(page.locator('[data-test="verdict"]')).toContainText('Correct');
@@ -138,7 +146,7 @@ test.describe('basis-span', () => {
   });
 
   test('a pair failing the predicate is wrong and reveals the example', async ({ page }) => {
-    await h.dragBasis(page, [1, 0], [3, 0]);
+    await h.dragGrid(page, [1, 0], [3, 0]);
     await page.locator('[data-test="check"]').click();
 
     await expect(page.locator('[data-test="verdict"]')).toContainText('Not quite');

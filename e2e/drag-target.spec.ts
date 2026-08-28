@@ -1,12 +1,8 @@
 // Headless-browser suite for the drag-target scene family's core mechanics, driven
-// through the harness's `drag-target` fixture (exact target at (-3,-3), start (-1,1)):
-//   (A)    the scene renders + the LaTeX vector label is not empty
-//   (B)    mid-drag the dot is FREE, the arrow tip TRACKS it, and release SNAPS to grid
-//   (C)    Check Answer at the correct grid => "Correct!" + interaction locks
-//   (D)    Check Answer at a wrong grid => red dot, green overlay, label migrates
-//   (F)    grab forgiveness: a grab just off the dot starts a drag; a far one does not
-//   (G)    reset restores a fresh, interactive scene without reloading
-//   (GRID) the plane's grid cells are squares
+// through the harness's `drag-target` fixture (target (-3,-3), margin 0.6, start (-1,1)):
+// rendering, square grid geometry, free drag / arrow tracking / snap-on-release,
+// margin grading, grade-locking, wrong-answer recoloring + label migration, grab
+// forgiveness, and reset without a page reload.
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
@@ -17,9 +13,7 @@ test.describe('drag-target', () => {
     await h.openFixture(page, 'drag-target');
   });
 
-  test('(A) renders to a canvas with a non-empty vector label at the start grid', async ({
-    page,
-  }) => {
+  test('renders to a canvas with a non-empty vector label at the start grid', async ({ page }) => {
     await expect(page.locator('[data-test="host"] canvas')).toHaveCount(1);
     const glyphs = await h.labelGlyphs(page);
     expect(glyphs!).toBeGreaterThan(0);
@@ -28,16 +22,14 @@ test.describe('drag-target', () => {
     expect(gy).toBeCloseTo(1, 5);
   });
 
-  test('(GRID) one grid unit is the same distance across as down (square cells)', async ({
-    page,
-  }) => {
+  test('one grid unit is the same distance across as down (square cells)', async ({ page }) => {
     const origin = (await h.gridToScreen(page, 0, 0))!;
     const right = (await h.gridToScreen(page, 1, 0))!;
     const up = (await h.gridToScreen(page, 0, 1))!;
     expect(Math.abs(right.x - origin.x)).toBeCloseTo(Math.abs(up.y - origin.y), 1);
   });
 
-  test('(B) free drag -> arrow tracks -> snap on release', async ({ page }) => {
+  test('free drag -> arrow tracks -> snap on release', async ({ page }) => {
     const start = (await h.gridToScreen(page, -1, 1))!;
     const mid = (await h.gridToScreen(page, -2.4, 2.4))!; // off-grid
     const end = (await h.gridToScreen(page, -2.6, 2.6))!; // snaps -> -2.5
@@ -70,7 +62,7 @@ test.describe('drag-target', () => {
     expect(Math.hypot(tip2.x - dot2.x, tip2.y - dot2.y)).toBeLessThan(0.02);
   });
 
-  test('(C) correct answer -> Correct!, interaction locked', async ({ page }) => {
+  test('correct answer -> Correct!, interaction locked', async ({ page }) => {
     const start = (await h.gridToScreen(page, -1, 1))!;
     const target = (await h.gridToScreen(page, -3, -3))!;
     await h.dragFromTo(page, start, target);
@@ -85,7 +77,14 @@ test.describe('drag-target', () => {
     expect(await h.vectorVisible(page)).toBe(false);
   });
 
-  test('(D) wrong answer -> red dot, green overlay, label migrates to correct arrow', async ({
+  test('a drop within the margin, off the exact target, still grades correct', async ({ page }) => {
+    // (-3, -2.5) is 0.5 from the target: inside the 0.6 margin, outside exactness.
+    await h.dragGrid(page, [-1, 1], [-3, -2.5]);
+    await page.locator('[data-test="check"]').click();
+    await expect(page.locator('[data-test="verdict"]')).toContainText('Correct');
+  });
+
+  test('wrong answer -> red dot, green overlay, label migrates, dot drag-locked', async ({
     page,
   }) => {
     const start = (await h.gridToScreen(page, -1, 1))!;
@@ -103,9 +102,15 @@ test.describe('drag-target', () => {
     const center = (await h.labelCenter(page))!;
     const err = Math.hypot(center.x - (cEnd[0] - 1.0), center.y - (cEnd[1] + 0.5));
     expect(err).toBeLessThan(0.6);
+
+    // Grading locks the dragger: dragging the (red) dot must not move it.
+    await h.dragGrid(page, [2, 3], [0, 0]);
+    const locked = (await h.readGrid(page))!;
+    expect(locked[0]).toBeCloseTo(2, 6);
+    expect(locked[1]).toBeCloseTo(3, 6);
   });
 
-  test('(F) grab forgiveness: near grab drags, far grab does not', async ({ page }) => {
+  test('grab forgiveness: near grab drags, far grab does not', async ({ page }) => {
     const dotStart = (await h.dotPosition(page))!;
     const target = (await h.gridToScreen(page, -2.6, 2.6))!;
 
@@ -134,7 +139,7 @@ test.describe('drag-target', () => {
     expect(stayed[1]).toBeCloseTo(1, 6);
   });
 
-  test('(G) reset restores a fresh, interactive scene without reloading', async ({ page }) => {
+  test('reset restores a fresh, interactive scene without reloading', async ({ page }) => {
     // grade once
     const start = (await h.gridToScreen(page, -1, 1))!;
     const target = (await h.gridToScreen(page, -3, -3))!;
@@ -144,6 +149,7 @@ test.describe('drag-target', () => {
 
     // reset (no reload)
     await page.locator('[data-test="reset"]').click();
+    await h.waitScene(page);
     await expect(page.locator('[data-test="check"]')).toBeEnabled();
     await expect(page.locator('[data-test="verdict"]')).toHaveText('');
     const [gx, gy] = (await h.readGrid(page))!;

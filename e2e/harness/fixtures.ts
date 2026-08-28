@@ -21,12 +21,14 @@ import {
   type Vec2,
 } from '../../src/index';
 
-/** Exact-target drag: free drag, snap on release, margin grading, label migration. */
+/** Target drag: free drag, snap on release, margin grading, label migration. The 0.6
+ * margin exceeds the 0.5 snap grid, so a neighboring grid point exercises the
+ * within-margin-but-not-exact grading path. */
 const dragTarget = createDragTargetScene<Record<string, never>>({
   question: 'drag-target',
   target: [-3, -3],
   start: [-1, 1],
-  margin: 0.3,
+  margin: 0.6,
   labelLatex: '\\left[ \\begin{matrix} -3 \\\\ -3 \\end{matrix} \\right]',
   labelPoint: (point): Vector3Tuple => [point.x - 0.8, point.y + 1.0, 0],
   gradedLabelPoint: (tip): Vector3Tuple => [tip[0] - 1.0, tip[1] + 0.5, 0],

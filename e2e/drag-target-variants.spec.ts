@@ -1,6 +1,6 @@
 // Headless-browser suite for the drag-target family's grading/constraint variants:
 //   drag-predicate: `accept` grading takes any v with v·w < 0, and a wrong answer
-//                   reveals the spec's example target
+//                   reveals the fixture's example target
 //   drag-axis:      the answer dot is confined to the x-axis rail (axis: 'x')
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';

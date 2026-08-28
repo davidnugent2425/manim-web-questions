@@ -26,7 +26,7 @@ test.describe('polygon-free', () => {
   });
 
   test('the free corner drags anywhere, off any rail', async ({ page }) => {
-    await h.dragCorner(page, [2, 0.5], [-1, 2.5]);
+    await h.dragGrid(page, [2, 0.5], [-1, 2.5]);
     await expect
       .poll(async () => h.polygonCorners(page))
       .toEqual([
@@ -38,7 +38,7 @@ test.describe('polygon-free', () => {
   });
 
   test('the target corner grades Correct! and consumes the user polygon', async ({ page }) => {
-    await h.dragCorner(page, [2, 0.5], FREE_TARGET[2]);
+    await h.dragGrid(page, [2, 0.5], FREE_TARGET[2]);
     await expect.poll(async () => h.polygonCorners(page)).toEqual(FREE_TARGET);
 
     await page.locator('[data-test="check"]').click();
@@ -55,6 +55,26 @@ test.describe('polygon-free', () => {
     expect(await h.polygonVisible(page)).toBe(true);
     expect(await h.answerPolygon(page)).toBe(true);
   });
+
+  test('reset restores the starting corners without reloading', async ({ page }) => {
+    await h.dragGrid(page, [2, 0.5], [-1, 2.5]);
+    await page.locator('[data-test="check"]').click();
+    await expect(page.locator('[data-test="verdict"]')).toContainText('Not quite');
+
+    await page.locator('[data-test="reset"]').click();
+    await h.waitScene(page);
+    await expect(page.locator('[data-test="check"]')).toBeEnabled();
+    await expect(page.locator('[data-test="verdict"]')).toHaveText('');
+    await expect
+      .poll(async () => h.polygonCorners(page))
+      .toEqual([
+        [0, 0],
+        [2, 0],
+        [2, 0.5],
+        [1, 1],
+      ]);
+    expect(await h.answerPolygon(page)).toBe(false);
+  });
 });
 
 test.describe('polygon-rails', () => {
@@ -63,8 +83,8 @@ test.describe('polygon-rails', () => {
   });
 
   test('canonical answer grades Correct! and consumes the user polygon', async ({ page }) => {
-    await h.dragCorner(page, [3, 0], RAIL_TARGET[1]);
-    await h.dragCorner(page, [3, 2], RAIL_TARGET[2]);
+    await h.dragGrid(page, [3, 0], RAIL_TARGET[1]);
+    await h.dragGrid(page, [3, 2], RAIL_TARGET[2]);
     await expect.poll(async () => h.polygonCorners(page)).toEqual(RAIL_TARGET);
 
     await page.locator('[data-test="check"]').click();
@@ -83,7 +103,7 @@ test.describe('polygon-rails', () => {
   });
 
   test('projects an interior drag onto the nearest rail', async ({ page }) => {
-    await h.dragCorner(page, [3, 0], [2, 1]);
+    await h.dragGrid(page, [3, 0], [2, 1]);
     await expect
       .poll(async () => h.polygonCorners(page))
       .toEqual([
@@ -95,7 +115,7 @@ test.describe('polygon-rails', () => {
   });
 
   test('clamps a drag past the pin to the pin', async ({ page }) => {
-    await h.dragCorner(page, [3, 0], [-2, 0]);
+    await h.dragGrid(page, [3, 0], [-2, 0]);
     await expect
       .poll(async () => h.polygonCorners(page))
       .toEqual([
