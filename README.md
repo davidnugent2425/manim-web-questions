@@ -31,8 +31,10 @@ see [Installing](#installing)).
 - **The interaction kit** — the shared building blocks scenes compose: coordinate math,
   snapping, grab forgiveness, arrows, async MathTex, rails, targets, answer reveal,
   guides, and probes.
-- **Pure helpers and the theme** — margin grading, 2×2 matrix math, the scene state
-  machine, build epochs, and the faithful 3b1b/manim palette (`theme.ts`).
+- **Pure helpers, the frame, and the theme** — margin grading, 2×2 matrix math, the
+  scene state machine, build epochs, the configurable canvas/plane geometry
+  (`frame.ts`), and the themable palette/font/arrow styling defaulting to the faithful
+  3b1b/manim look (`theme.ts`).
 
 [CONTEXT.md](CONTEXT.md) holds the module-by-module inventory. The only runtime
 dependency is `manim-web`.
@@ -63,6 +65,100 @@ api.onState((state: SceneState) => {
 
 checkButton.onclick = () => api.checkAnswer();
 resetButton.onclick = () => api.reset();
+```
+
+## Hosting
+
+A host provides three things: a container element, controls that call the `SceneApi`,
+and verdict UI rendered from emitted `SceneState`. The scene never touches DOM outside
+its container.
+
+### Plain HTML
+
+The repo's own e2e harness ([`e2e/harness/`](e2e/harness/)) is a complete plain-HTML
+host — a picker, a mount `<div>`, Check/Reset buttons, and a verdict line. The core of
+it:
+
+```ts
+let api: SceneApi | null = null;
+let unsubscribe: (() => void) | null = null;
+
+const show = (state: SceneState): void => {
+  verdict.textContent =
+    state.kind === 'graded' ? (state.result.ok ? 'Correct!' : 'Not quite.') : '';
+  checkButton.disabled = state.kind === 'graded';
+};
+
+const mount = (questionMount: QuestionMount): void => {
+  unsubscribe?.(); // drop the old subscription first
+  api?.dispose(); // then tear the old scene down
+  api = questionMount(host);
+  unsubscribe = api.onState(show);
+  show(api.getState());
+};
+```
+
+### Vue
+
+Mount in `onMounted`, dispose in `onBeforeUnmount`, and mirror state into a `ref`:
+
+```vue
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import type { QuestionMount, SceneApi, SceneState } from '@davidnugent2425/manim-web-questions';
+
+const props = defineProps<{ mount: QuestionMount }>();
+const host = ref<HTMLDivElement | null>(null);
+const state = ref<SceneState>({ kind: 'idle' });
+let api: SceneApi | null = null;
+let unsubscribe: (() => void) | null = null;
+
+onMounted(() => {
+  api = props.mount(host.value!);
+  unsubscribe = api.onState((s) => (state.value = s));
+});
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  api?.dispose();
+});
+</script>
+
+<template>
+  <div ref="host" />
+  <button :disabled="state.kind === 'graded'" @click="api?.checkAnswer()">Check</button>
+  <button @click="api?.reset()">Reset</button>
+  <p v-if="state.kind === 'graded'">{{ state.result.ok ? 'Correct!' : 'Not quite.' }}</p>
+</template>
+```
+
+[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes) is
+a full Vue host built this way.
+
+## Configuration
+
+Every scene family renders a 700×440 canvas showing ±6 grid units by default, and each
+spec can override the geometry and its interaction steps:
+
+```ts
+createDragTargetScene({
+  // ...
+  frame: { width: 440, height: 440, xRange: 4, xLength: 8 }, // FrameConfig, all optional
+  snapGrid: 1, // drop snapping step in grid units (default 0.5; basis scenes default 1)
+  range: 4, // clamp for drops, in grid units (defaults to the frame's xRange)
+});
+
+// Basis-transform scenes clamp per axis instead of a single range:
+// dragLimit: { x: 2, y: 2 } (defaults to bounds derived from the frame).
+```
+
+Styling is a package-level theme: `theme()` returns the active `Theme` (palette, font
+sizes, arrow and faded-grid styling), which defaults to the faithful 3b1b/manim look
+(`defaultTheme`). Override it before mounting; each call starts from the defaults:
+
+```ts
+import { setTheme } from '@davidnugent2425/manim-web-questions';
+
+setTheme({ palette: { vector: '#FF00AA', correct: '#00B3B3' } });
 ```
 
 ### Real-world example

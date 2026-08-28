@@ -1,7 +1,7 @@
 // A tiny emission/subscription state holder.
 //
-// Framework-agnostic transport between a scene (publisher) and the shell (subscriber):
-// the scene publishes state here; the shell renders from it instead of the scene
+// Framework-agnostic transport between a scene (publisher) and the host (subscriber):
+// the scene publishes state here; the host renders from it instead of the scene
 // poking at host DOM. Unit-testable in isolation.
 
 export type StateListener<S> = (state: S) => void;

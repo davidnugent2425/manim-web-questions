@@ -49,7 +49,7 @@ export const createInteractiveScene = <Ctx extends SceneCtx>(
 ): QuestionMount => {
   return (container: HTMLElement): SceneApi => {
     // Instance-scoped build token: an async build() interrupted by reset()/dispose()/a
-    // shell switch must stop mutating instead of dereferencing the now-null scene after
+    // host question-switch must stop mutating instead of dereferencing the now-null scene after
     // an awaited render. Per-mount so two live mounts never supersede each other.
     const epoch = createBuildEpoch();
     const state = createStateMachine<SceneState>({ kind: 'idle' });

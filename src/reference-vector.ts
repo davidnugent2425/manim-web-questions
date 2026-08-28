@@ -5,10 +5,10 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { createArrow, type ArrowStyle } from './arrow';
+import { createArrow } from './arrow';
 import type { Vec2 } from './matrix2';
 import { renderMathTex } from './mathtex';
-import { FONT } from './theme';
+import { theme, type ArrowStyle } from './theme';
 
 export const REFERENCE_LABEL_OFFSET: Vec2 = [0.4, -0.9];
 export const DRAGGED_VECTOR_LABEL_OFFSET: Vec2 = [-0.8, 0.8];
@@ -49,7 +49,7 @@ export const createReferenceVector = async (
   const label = await renderMathTex({
     latex: spec.labelLatex,
     color: spec.color,
-    fontSize: FONT.vector * (spec.labelScale ?? 1),
+    fontSize: theme().font.vector * (spec.labelScale ?? 1),
   });
   if (!isCurrent()) return null;
   const tip = plane.c2p(spec.vector[0], spec.vector[1]);

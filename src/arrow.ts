@@ -1,18 +1,12 @@
 import { Arrow, type ArrowOptions, type Vector3Tuple } from 'manim-web';
-import { ARROW as ARROW_STYLE, PALETTE } from './theme';
+import { theme, type ArrowStyle } from './theme';
 
-export interface ArrowStyle {
-  readonly stroke: number;
-  readonly tipLength: number;
-  readonly tipWidth: number;
-}
-
-/** Create an arrow from `start` to `end` with the faithful 3b1b geometry and color. */
+/** Create an arrow from `start` to `end` with the active theme's geometry and color. */
 export const createArrow = (
   start: Vector3Tuple,
   end: Vector3Tuple,
-  style: ArrowStyle = ARROW_STYLE,
-  color: string = PALETTE.vector,
+  style: ArrowStyle = theme().arrow,
+  color: string = theme().palette.vector,
 ): Arrow =>
   new Arrow({
     start,

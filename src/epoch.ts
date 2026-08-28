@@ -2,7 +2,7 @@
 //
 // A question's build() is async: it must `await` rendered axis labels and MathTex
 // before it can mutate the scene. If that build is interrupted by a newer reset(),
-// dispose(), or a shell question-switch, the stale continuation must stop mutating
+// dispose(), or a host question-switch, the stale continuation must stop mutating
 // instead of dereferencing a scene that teardown() just nulled. Shared by every
 // question scene; each mount gets its own instance so two simultaneously-live mounts
 // of the same question never spuriously supersede each other.

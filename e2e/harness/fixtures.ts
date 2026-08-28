@@ -4,9 +4,7 @@
 // drive them through the harness page and read the dev-only `window.__test` probes.
 import type { Vector3Tuple } from 'manim-web';
 import {
-  ARROW,
   LEGACY_LABEL_SCALE,
-  PALETTE,
   applyDraggedVectorLabelOffset,
   basisOf,
   createBasisTransformScene,
@@ -18,8 +16,19 @@ import {
   type Matrix2,
   type PolygonVertexSpec,
   type QuestionMount,
+  type ThemeOverrides,
   type Vec2,
+  defaultTheme,
+  setTheme,
 } from '../../src/index';
+
+/** Applies a theme override at mount time; the harness resets the theme between mounts. */
+const withTheme =
+  (overrides: ThemeOverrides, mount: QuestionMount): QuestionMount =>
+  (container) => {
+    setTheme(overrides);
+    return mount(container);
+  };
 
 /** Target drag: free drag, snap on release, margin grading, label migration. The 0.6
  * margin exceeds the 0.5 snap grid, so a neighboring grid point exercises the
@@ -51,7 +60,12 @@ const dragPredicate = createDragTargetScene<Record<string, never>>({
       scene,
       plane,
       origin,
-      { vector: W, labelLatex: '\\vec{w}', color: PALETTE.purple, arrowStyle: ARROW },
+      {
+        vector: W,
+        labelLatex: '\\vec{w}',
+        color: defaultTheme.palette.purple,
+        arrowStyle: defaultTheme.arrow,
+      },
       isCurrent,
     );
   },
@@ -113,14 +127,14 @@ const polygonFree = createPolygonDragScene({
     {
       vector: [2, 0],
       latex: '\\vec{w}',
-      color: PALETTE.yellow,
+      color: defaultTheme.palette.yellow,
       labelOffset: [0.35, -0.5],
       labelScale: LEGACY_LABEL_SCALE.basis,
     },
     {
       vector: [1, 1],
       latex: '\\vec{v}',
-      color: PALETTE.purple,
+      color: defaultTheme.palette.purple,
       labelOffset: [-0.6, 0.45],
       labelScale: LEGACY_LABEL_SCALE.basis,
     },
@@ -142,12 +156,52 @@ const polygonRails = createPolygonDragScene({
     {
       vector: [1, 2],
       latex: '\\vec{u}',
-      color: PALETTE.purple,
+      color: defaultTheme.palette.purple,
       labelOffset: [0.7, 0.6],
       labelScale: LEGACY_LABEL_SCALE.vector,
     },
   ],
 });
+
+/** Custom geometry: a square 440x440 canvas showing ±4 grid units (xLength 8 across an
+ * 8-unit frame makes one grid unit one world unit), with whole-unit snapping. */
+const dragCustomFrame = createDragTargetScene<Record<string, never>>({
+  question: 'drag-custom-frame',
+  frame: { width: 440, height: 440, xRange: 4, xLength: 8 },
+  snapGrid: 1,
+  target: [2, -1],
+  start: [-1, 1],
+  labelLatex: '\\vec{p}',
+  labelPoint: (point): Vector3Tuple => [point.x - 0.8, point.y + 1.0, 0],
+  gradedLabelPoint: (tip): Vector3Tuple => [tip[0] - 1.0, tip[1] + 0.5, 0],
+  createExtra: () => ({}),
+});
+
+/** Basis pair on the same square ±4 frame: the drawn grid derives from the frame, and
+ * an explicit dragLimit overrides the frame-derived travel bounds. */
+const basisCustomFrame = createBasisTransformScene({
+  question: 'basis-custom-frame',
+  frame: { width: 440, height: 440, xRange: 4, xLength: 8 },
+  dragLimit: { x: 2, y: 2 },
+  target: [
+    [2, 0],
+    [0, 1],
+  ],
+});
+
+/** The stock drag-target under a theme override: pink vector, teal reveal. */
+const dragThemed = withTheme(
+  { palette: { vector: '#FF00AA', correct: '#00B3B3' } },
+  createDragTargetScene<Record<string, never>>({
+    question: 'drag-themed',
+    target: [-3, -3],
+    start: [-1, 1],
+    labelLatex: '\\vec{p}',
+    labelPoint: (point): Vector3Tuple => [point.x - 0.8, point.y + 1.0, 0],
+    gradedLabelPoint: (tip): Vector3Tuple => [tip[0] - 1.0, tip[1] + 0.5, 0],
+    createExtra: () => ({}),
+  }),
+);
 
 export const fixtures: Record<string, QuestionMount> = {
   'drag-target': dragTarget,
@@ -157,4 +211,7 @@ export const fixtures: Record<string, QuestionMount> = {
   'basis-span': basisSpan,
   'polygon-free': polygonFree,
   'polygon-rails': polygonRails,
+  'drag-custom-frame': dragCustomFrame,
+  'basis-custom-frame': basisCustomFrame,
+  'drag-themed': dragThemed,
 };
