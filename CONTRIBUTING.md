@@ -27,7 +27,8 @@ flagship consumer).
 5. **Supply a dev-only test hook.** `devHook(ctx)` returns a `window.__test` object
    (grid→screen mapping, position read-back, color read-back) so browser e2e — this
    repo's suite and any consumer's — can drive the scene deterministically. The factory
-   strips it from production builds automatically.
+   registers it in dev builds only; a consumer of the packaged build opts in at runtime
+   with `enableTestHook()`.
 
 ## Test it
 

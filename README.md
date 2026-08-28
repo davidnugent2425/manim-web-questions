@@ -17,9 +17,9 @@ see [Installing](#installing)).
   `GradeResult` (`{ ok, correct? }`) carries correctness only — display wording stays
   the host's choice.
 - **The scene lifecycle factory** (`interactive-scene.ts`) — owns the build epoch, the
-  idle/not-ready/graded state machine, teardown, and a dev-only `window.__test` hook
-  (stripped from production builds) for driving scenes deterministically in browser
-  tests.
+  idle/not-ready/graded state machine, teardown, and a `window.__test` hook for driving
+  scenes deterministically in browser tests — on in dev builds, otherwise off unless a
+  consumer opts in with `enableTestHook()`.
 - **Three scene families**, one layer above the factory:
   - `drag-target-scene.ts` — drag a vector onto a target (snap-on-release grid, margin
     grading, answer reveal), with `decorate`/`reveal` hooks and predicate grading for
