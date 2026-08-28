@@ -36,6 +36,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Build manim-web-questions package
+        run: pnpm build:manim-web-questions
+
       - name: Install Playwright Chromium (+ system deps)
         run: pnpm exec playwright install --with-deps chromium
 

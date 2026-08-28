@@ -2,8 +2,7 @@
 // drags the two basis vectors; wherever they leave them is the transformation, and the blue
 // grid follows. Everything (draggable basis vectors, the live grid, grading, the reveal)
 // comes from the shared basis-transform scene; what is left here is the target matrix.
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import type { Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 const TARGET: Matrix2 = [

@@ -1,7 +1,10 @@
 import { RIGHT, UP, type Vector3Tuple } from 'manim-web';
-import type { Point2 } from '@/lib/coords';
-import { addComponentGuides } from '@/lib/component-guides';
-import { createDragTargetScene, type DragTargetCtx } from '@/lib/drag-target-scene';
+import {
+  type Point2,
+  addComponentGuides,
+  createDragTargetScene,
+  type DragTargetCtx,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** -3x + 2 read against the basis functions 1 and x. */

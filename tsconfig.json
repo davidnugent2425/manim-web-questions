@@ -22,5 +22,12 @@
     },
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "tests/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "tests/**/*.ts",
+    "packages/manim-web-questions/src/**/*.ts",
+    "packages/manim-web-questions/tests/**/*.ts"
+  ]
 }

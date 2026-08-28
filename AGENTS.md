@@ -16,9 +16,9 @@
   minimum implementation to make it green (GREEN). Repeat for the next slice.
   Never write the whole batch of tests first, then the whole batch of implementation.
 - **Agree seams before writing tests**; tests live only at agreed seams. Pure-logic
-  seams (`src/lib/`) get Vitest unit tests; rendered/interactive seams (plane, math
-  text, grab, arrow, the question scene, the shell) are covered by Playwright e2e, not
-  unit mocks.
+  seams (`src/lib/`, `packages/manim-web-questions/src/`) get Vitest unit tests;
+  rendered/interactive seams (plane, math text, grab, arrow, the question scene, the
+  shell) are covered by Playwright e2e, not unit mocks.
 - Unit-test expectations must be **independent** (known-good literals), never recomputed
   the same way the code computes them.
 - Refactoring and code style are handled in review, not during the red→green loop.

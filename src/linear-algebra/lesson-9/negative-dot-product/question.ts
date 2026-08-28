@@ -1,9 +1,13 @@
 import { Arrow, type Vector3Tuple } from 'manim-web';
-import { dot } from '@/lib/matrix2';
+import {
+  dot,
+  applyDraggedVectorLabelOffset,
+  createReferenceVector,
+  ARROW,
+  PALETTE,
+  createDragTargetScene,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
-import { applyDraggedVectorLabelOffset, createReferenceVector } from '@/lib/reference-vector';
-import { ARROW, PALETTE } from '@/lib/theme';
-import { createDragTargetScene } from '@/lib/drag-target-scene';
 
 const W: [number, number] = [2, 1];
 const TARGET: [number, number] = [-2, -1];

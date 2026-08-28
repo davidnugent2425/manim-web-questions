@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screenToWorld, worldToScreen } from '../src/lib/coords';
+import { screenToWorld, worldToScreen } from '../src/coords';
 
 // Matches the real 700×440 interactive's camera (frameHeight pinned to 8, frameWidth
 // derived from aspect) and a plausible canvas rect.

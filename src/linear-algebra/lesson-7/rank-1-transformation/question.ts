@@ -1,5 +1,4 @@
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import { rank, type Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, rank, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 const TARGET: Matrix2 = [

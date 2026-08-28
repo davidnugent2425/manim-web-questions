@@ -4,8 +4,7 @@
 // and run IN THE BROWSER. It cannot reference module-scope functions from this file
 // (they don't exist there), so each callback inlines its own `window.__test` access.
 import { expect, type Page } from '@playwright/test';
-import type { Basis } from '../src/lib/basis-transform-scene';
-import type { PolygonCorners } from '../src/lib/polygon-drag-scene';
+import type { Basis, PolygonCorners } from 'manim-web-questions';
 
 export interface Pt {
   x: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectToRail } from '../src/lib/rails';
+import { projectToRail } from '../src/rails';
 
 describe('projectToRail', () => {
   it('uses the horizontal rail when the pointer is near the pin height', () => {

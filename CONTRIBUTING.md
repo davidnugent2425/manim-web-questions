@@ -26,7 +26,8 @@ of:
 
 - **`interactive`** — a custom manim scene. Add `mount(container)` returning a `SceneApi`.
   Reference example: `src/linear-algebra/lesson-1/drag-vector/question.ts` (copy it as a
-  starting point and compose it with `src/lib/interactive-scene.ts`).
+  starting point and compose it with the `manim-web-questions` package's scene factory,
+  `packages/manim-web-questions/src/interactive-scene.ts`).
 - **`multiple-choice`** — pure data: `options: [{ text, isCorrect }]`. No renderer; the
   shell renders and grades. Reference: `.../vector-addition/question.ts`.
 - **`matching`** — pure data: `matchPairs: [{ left, right }]` (the correct pairing). No
@@ -73,15 +74,15 @@ navigation wrapper is future scope (deferred until a second lesson exists).
 ## Interactive scenes — rules of the road
 
 1. **Scenes are framework-agnostic.** A `question.ts` imports only `manim-web` and the
-   shared kit (`src/lib/*`) — never Vue and never other questions' internals. Rendering
-   prose/colors is the shell's job.
+   `manim-web-questions` package — never Vue and never other questions' internals.
+   Rendering prose/colors is the shell's job.
 2. **Use the kit and the scene factory, don't reimplement.** Compose your scene with
    `createInteractiveScene({ createCtx, build, grade, teardown?, devHook? })` — it owns the
    epoch, state machine, lifecycle (`api`), teardown, and the dev `__test` hook. Reach for
-   `src/lib/` first: `createVectorPlaneScene`, `createNumberPlane`, `createAxisLabels`,
-   `snapPoint`, `withinMargin`, `createArrow`/`retargetArrow`, `renderMathTex`,
-   `addGrabForgiveness`. If you find yourself writing something generic, move it into
-   `src/lib/` so the next question reuses it.
+   `manim-web-questions` first: `createVectorPlaneScene`, `createNumberPlane`,
+   `createAxisLabels`, `snapPoint`, `withinMargin`, `createArrow`/`retargetArrow`,
+   `renderMathTex`, `addGrabForgiveness`. If you find yourself writing something generic,
+   move it into the package so the next question reuses it.
 3. **Honor the `SceneApi` contract.** `build`/`grade` keep the scene interacting through
    `checkAnswer` returning a **structured `GradeResult`** (`{ ok, correct? }`), carrying
    correctness and never display text; the scene communicates with its host ONLY through
@@ -94,8 +95,9 @@ navigation wrapper is future scope (deferred until a second lesson exists).
 
 ## Test it
 
-- a Vitest unit test under `tests/` for any new **pure** logic you add to the kit (e.g. the
-  sequencer, matching engine, renderer, or text grading); and
+- a Vitest unit test for any new **pure** logic: under `tests/` for host-side logic (e.g.
+  the sequencer, matching engine, renderer, or text grading), or under
+  `packages/manim-web-questions/tests/` for scene-kit logic; and
 - a Playwright spec under `e2e/` proving render / interaction / grading for the new
   question (model interactive ones on `e2e/drag-vector.spec.ts`, data ones on
   `e2e/text-questions.spec.ts`, quiz-flow ones on `e2e/quiz-shell.spec.ts`, using the typed

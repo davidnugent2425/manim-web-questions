@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStateMachine } from '../src/lib/state';
+import { createStateMachine } from '../src/state';
 
 describe('createStateMachine', () => {
   it('starts in the initial state and reads it back', () => {

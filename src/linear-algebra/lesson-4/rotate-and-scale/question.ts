@@ -2,8 +2,7 @@
 // the two basis vectors to where the composition leaves them. Everything (draggable basis
 // vectors, the live grid, grading, the reveal) comes from the shared basis-transform scene;
 // what is left here is the two matrices being composed.
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import { composeMatrix, type Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, composeMatrix, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** Rotate by 180 degrees. In $AB$, the right-hand matrix acts first. */

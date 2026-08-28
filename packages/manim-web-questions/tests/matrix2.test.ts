@@ -9,7 +9,7 @@ import {
   matrixFromBasis,
   rank,
   type Matrix2,
-} from '../src/lib/matrix2';
+} from '../src/matrix2';
 
 // The lesson-3 target: î lands at (-3,0), ĵ at (3,-2).
 const SHEAR: Matrix2 = [

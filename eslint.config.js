@@ -21,6 +21,28 @@ export default tseslint.config(
     },
   },
   {
+    // Everything imports the scene layer by its package name. The one sanctioned
+    // exception is src/lib/question.ts, which re-exports the scene contract via a
+    // relative path so the content package's emitted declarations stay self-contained
+    // (see ADR 0008).
+    files: ['**/*.{ts,vue}'],
+    ignores: ['src/lib/question.ts', 'packages/manim-web-questions/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/packages/manim-web-questions/**'],
+              message:
+                "Import 'manim-web-questions' by name; only src/lib/question.ts may deep-import the contract (ADR 0008).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Only the shell's per-question panel (src/components/QuestionPanel.vue) renders
     // trusted, locally-bundled question content via v-html: markdown prose, KaTeX math,
     // and explanation HTML. That's its core job, so v-html is legitimate there (the

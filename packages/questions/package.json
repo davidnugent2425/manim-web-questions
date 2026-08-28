@@ -91,6 +91,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
+    "manim-web-questions": "workspace:*",
     "typescript": "^5.9.3",
     "vite": "^8.2.1"
   }

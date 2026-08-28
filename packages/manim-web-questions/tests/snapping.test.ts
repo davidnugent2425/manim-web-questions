@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, gridError, snapCoord, snapPoint } from '../src/lib/snapping';
+import { clamp, gridError, snapCoord, snapPoint } from '../src/snapping';
 
 const half = { grid: 0.5, range: 6 };
 

@@ -11,16 +11,21 @@ lesson / topic.
 
 ## What's here
 
-- **Shared kit** in `src/lib/` — the reusable building blocks that keep every question
-  small: theme (the faithful 3b1b/manim palette + fonts), numberplane factory, axis labels,
-  snap-on-release, world↔screen coordinate math, MathTex async helper, grab forgiveness,
-  arrow follower, grading helpers, a **markdown + LaTeX (KaTeX) renderer** (`md.ts`) for host
-  prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer (`quiz.ts`),
-  the matching engine (`matching.ts` + `shuffle.ts`), the shared scene factory
-  (`interactive-scene.ts` + `plane-scene.ts` + `drag-target-scene.ts` +
-  `basis-transform-scene.ts` + `polygon-drag-scene.ts`), the dashed component-guide reveal
-  (`component-guides.ts`), pure 2x2 matrix math and rail
-  projection (`matrix2.ts` + `rails.ts`), and the `SceneApi` / `QuestionDefinition` contract.
+- **The interactive scene layer** in `packages/manim-web-questions/` (a workspace
+  package; see [ADR-0008](docs/adr/0008-extract-manim-web-questions.md)) — the
+  manim-coupled building blocks that keep every interactive question small: the typed
+  `SceneApi` contract, the shared scene factory (`interactive-scene.ts` +
+  `plane-scene.ts` + `drag-target-scene.ts` + `basis-transform-scene.ts` +
+  `polygon-drag-scene.ts`), theme (the faithful 3b1b/manim palette + fonts), numberplane
+  factory, axis labels, snap-on-release, world↔screen coordinate math, MathTex async
+  helper, grab forgiveness, arrow follower, grading helpers, the dashed component-guide
+  reveal (`component-guides.ts`), and pure 2x2 matrix math and rail projection
+  (`matrix2.ts` + `rails.ts`). Its only dependency is `manim-web`.
+- **The host kit** in `src/lib/` — the question **data model** (`question.ts`: the
+  `QuestionDefinition` contract), a **markdown + LaTeX (KaTeX) renderer** (`md.ts`) for
+  host prose, pure text-question grading (`text-grade.ts`), the pure quiz sequencer
+  (`quiz.ts`), the matching engine (`matching.ts` + `shuffle.ts`), and the lesson type
+  (`lesson.ts`).
 - **Fourteen lessons, seventy questions** — the shipped catalogue covers Linear Algebra
   Lessons 1–4, 6–11 and 13–16 (chapter 12 has no quiz). It includes multiple-choice and
   matching questions plus interactive
@@ -69,26 +74,31 @@ pnpm dev         # open http://localhost:8080
 ## Project structure
 
 ```
+packages/
+  manim-web-questions/              the interactive scene layer (workspace package)
+    src/
+      question.ts                   the SceneApi / GradeResult scene contract
+      interactive-scene.ts          shared scene factory (lifecycle + dev hook)
+      plane-scene.ts plane.ts       shared vector-plane scene build-head + numberplane
+      drag-target-scene.ts          shared "drag a vector onto a target" scene
+      basis-transform-scene.ts      shared "drag î and ĵ to transform the grid" scene
+      polygon-drag-scene.ts         draggable-corner polygon scene with margin grading
+      theme.ts coords.ts            palette + fonts, world↔screen coordinate math
+      snapping.ts mathtex.ts grab.ts  snap-on-release, async text, grab forgiveness
+      arrow.ts grade.ts state.ts    arrow follower, grading, state emitter
+      answer-reveal.ts              the reveal gestures the scene families share
+      component-guides.ts           the dashed component-guide reveal
+      matrix2.ts rails.ts           pure 2x2 matrix / basis math, L-shaped rail projection
+    tests/                          unit tests for the scene layer's pure logic
+  questions/                        the publishable content package (lessons as data)
 src/
-  lib/                              shared kit (framework-agnostic)
-    theme.ts plane.ts coords.ts     palette + numberplane + coordinate math
-    snapping.ts mathtex.ts grab.ts  snap-on-release, async text, grab forgiveness
-    arrow.ts grade.ts state.ts      arrow follower, grading, state emitter
+  lib/                              host kit (data model + text questions + prose)
+    question.ts                     the QuestionDefinition data model
     md.ts                           markdown + LaTeX (KaTeX) host prose renderer
     text-grade.ts                   pure MCQ / matching grading
     quiz.ts                         pure quiz sequencer (grade -> next -> score)
     matching.ts shuffle.ts          matching engine + shuffle (two-column tiles)
     lesson.ts                       the Lesson type (nav/quiz unit)
-    interactive-scene.ts            shared scene factory (lifecycle + dev hook)
-    plane-scene.ts                  shared vector-plane scene build-head
-    drag-target-scene.ts            shared "drag a vector onto a target" scene
-    basis-transform-scene.ts        shared "drag î and ĵ to transform the grid" scene
-    answer-reveal.ts                the reveal gestures the scene families share
-    rails.ts                        pure L-shaped rail projection
-    polygon-drag-scene.ts           draggable-corner polygon scene with margin grading
-    component-guides.ts             the dashed component-guide reveal
-    matrix2.ts                      pure 2x2 matrix / basis math
-    question.ts                     the SceneApi + QuestionDefinition contract
   catalog.ts                        the lesson catalogue (LESSONS)
   components/
     LessonList.vue                  first page: the shipped lessons
@@ -212,24 +222,26 @@ Every question is a **type-discriminated `QuestionDefinition`** (see
   ```
 
   The shell mounts `api = question.mount(container)`, renders UI purely from
-  `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. Scenes are
-  built through the shared factory (`src/lib/interactive-scene.ts`), so a contributor writes
-  only the per-question build / grade / dev probes. The shipped interactives come in three
-  families, each with its own layer on top of that factory:
+  `SceneState`/`GradeResult`, and never pokes at the scene's canvas internals. The contract
+  and all scene machinery live in the `manim-web-questions` workspace package
+  (`packages/manim-web-questions/`); scenes are built through its shared factory
+  (`interactive-scene.ts`), so a contributor writes only the per-question build / grade /
+  dev probes. The shipped interactives come in three families, each with its own layer on
+  top of that factory:
 
-  - `src/lib/drag-target-scene.ts` — drag **one** vector onto a target. It owns the draggable
+  - `drag-target-scene.ts` — drag **one** vector onto a target. It owns the draggable
     dot, the trailing arrow, the hugging label, snap-on-release, the margin check, and the
     reveal choreography (consume or recolor the answer, draw the green target arrow, migrate
     the label), leaving each question only its parameters plus a `decorate` hook (fixed
     inputs) and a `reveal` hook (its own hints).
-  - `src/lib/basis-transform-scene.ts` — drag **both basis vectors** to perform a
+  - `basis-transform-scene.ts` — drag **both basis vectors** to perform a
     transformation. It owns the static reference grid, the live transformed grid, the two
     draggable basis vectors with their arrows and labels, snap-on-release, per-column
     grading against the target matrix, and the reveal; a question supplies its target
     matrix (from `matrix2.ts`), plus opt-in extras: renamed labels, no live grid, the shaded
     parallelogram the pair spans, and a fixed vector carried through the user's
     transformation.
-  - `src/lib/polygon-drag-scene.ts` — drag polygon corners to a target polygon. It owns the
+  - `polygon-drag-scene.ts` — drag polygon corners to a target polygon. It owns the
     rail guides, draggable dots, polygon synchronization, snap-on-release, per-corner target
     grading with a legacy-matched margin, and green example reveal; a question supplies its
     corners in drawing order — fixed, or draggable with a start and target, and a `pin` when

@@ -1,5 +1,4 @@
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import type { Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** î lands at (-3,0) and ĵ at (3,-1): the other system's basis vectors, read in the

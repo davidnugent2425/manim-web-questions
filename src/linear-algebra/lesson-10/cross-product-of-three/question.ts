@@ -1,5 +1,4 @@
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import { basisOf, cross, type Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, basisOf, cross, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** The pair is named w and v rather than î and ĵ, so the i column holds w and the j

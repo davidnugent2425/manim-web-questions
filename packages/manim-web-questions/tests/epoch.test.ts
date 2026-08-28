@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBuildEpoch } from '../src/lib/epoch';
+import { createBuildEpoch } from '../src/epoch';
 
 describe('createBuildEpoch', () => {
   it("a begun build's token stays current until superseded", () => {

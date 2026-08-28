@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAtTarget } from '../src/lib/target';
+import { isAtTarget } from '../src/target';
 
 describe('isAtTarget', () => {
   it('accepts corners within the supplied margin', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance, withinMargin } from '../src/lib/grade';
+import { distance, withinMargin } from '../src/grade';
 
 const TARGET = { x: -3, y: -3 };
 const MARGIN = 0.3;

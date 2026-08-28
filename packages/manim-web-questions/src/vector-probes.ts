@@ -1,5 +1,5 @@
 // Dev/test probe helpers for vector scenes, factored out of the shared interactive scene
-// factory (src/lib/interactive-scene.ts). The factory is lifecycle-only and framework-agnostic;
+// factory (interactive-scene.ts). The factory is lifecycle-only and framework-agnostic;
 // these probes are the vector-specific surface browser e2e consumes via the dev-only
 // `window.__test` hook.
 import type { NumberPlane, Scene } from 'manim-web';

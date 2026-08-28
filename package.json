@@ -12,6 +12,7 @@
     "dev:host": "vite --host 0.0.0.0",
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
     "build:package": "pnpm --dir packages/questions build",
+    "build:manim-web-questions": "pnpm --dir packages/manim-web-questions build",
     "pack:package": "pnpm --dir packages/questions pack",
     "test:package": "node scripts/test-packed-package.mjs",
     "preview": "vite preview",
@@ -26,6 +27,7 @@
   "dependencies": {
     "katex": "^0.18.4",
     "manim-web": "^0.3.24",
+    "manim-web-questions": "workspace:*",
     "vue": "^3.5.41"
   },
   "devDependencies": {

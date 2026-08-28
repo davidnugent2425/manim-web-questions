@@ -1,5 +1,4 @@
-import { createBasisTransformScene } from '@/lib/basis-transform-scene';
-import { basisOf, type Matrix2 } from '@/lib/matrix2';
+import { createBasisTransformScene, basisOf, type Matrix2 } from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** One answer: î sheared anywhere, ĵ scaled but still on the y-axis. */

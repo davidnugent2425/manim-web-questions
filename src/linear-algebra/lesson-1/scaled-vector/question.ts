@@ -4,17 +4,19 @@
 // drag-target scene; what is left here is this question's parameters, its single input,
 // and the faded decomposition hints.
 import { Arrow, Dot, UP, type Vector3Tuple } from 'manim-web';
-import { ARROW, FONT, PALETTE } from '@/lib/theme';
-import { createArrow } from '@/lib/arrow';
-import type { Point2 } from '@/lib/coords';
-import { renderMathTex } from '@/lib/mathtex';
-import { defineQuestion } from '@/lib/question';
 import {
+  ARROW,
+  FONT,
+  PALETTE,
+  createArrow,
+  type Point2,
+  renderMathTex,
   HINT_LABEL_OPACITY,
   createDragTargetScene,
   type DragTargetCtx,
-} from '@/lib/drag-target-scene';
-import { colorOf } from '@/lib/vector-probes';
+  colorOf,
+} from 'manim-web-questions';
+import { defineQuestion } from '@/lib/question';
 
 // --- Per-question parameters (mirror the original scene) ---
 const V: [number, number] = [2, 1]; // v̂, yellow

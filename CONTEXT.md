@@ -46,13 +46,22 @@ lets you browse a single question.
 - **Interactive / scene** — a framework-agnostic in-browser manim widget (renders to a
   `<canvas>` via maloyan/manim-web) that the user manipulates (drag, click) to answer.
   Written in plain TypeScript with **no UI-framework dependency**, composed from the shared
-  scene factory (`src/lib/interactive-scene.ts`).
+  scene factory (`interactive-scene.ts` in the **manim-web-questions** package).
 - **Interactor** — the module-owned renderer/grading logic (`mount`), present **only** on an
   `interactive` question. Text (multiple-choice / matching) questions carry no interactor;
   the host renders and grades them against their data.
 - **Question** — a directory under `src/<topic>/<lesson>/<question>/` (a solo lesson has no
   `<topic>` segment) ending in a `question.ts` that exports one type-discriminated
   `QuestionDefinition` (`interactive | multiple-choice | matching`).
+- **manim-web-questions** — the workspace package (`packages/manim-web-questions/`) that
+  owns the manim-coupled interactive layer (ADR-0008): the scene contract (`SceneApi`,
+  `SceneState`, `GradeResult`, `QuestionMount`), the scene factory and vector-plane
+  build-head (`interactive-scene.ts`, `plane-scene.ts`, `plane.ts`), the three scene
+  families (`drag-target-scene.ts`, `basis-transform-scene.ts`, `polygon-drag-scene.ts`),
+  the interaction kit (theme, coords, snapping, grab, arrow, mathtex, rails, target,
+  answer-reveal, component-guides, reference-vector, vector-probes), and the pure helpers
+  (`grade.ts`, `matrix2.ts`, `state.ts`, `epoch.ts`). Its only dependency is `manim-web`.
+  Extract a fine-grained duplicate into it the moment a second question needs it.
 - **SceneApi** — the typed contract an interactive exposes to a host:
   `mount(container) → { checkAnswer(): GradeResult | null, reset(), dispose(), getState(), onState(cb) }`.
   The host renders UI from emitted state; the scene never touches host DOM directly.
@@ -68,20 +77,16 @@ lets you browse a single question.
   first page; picking a lesson runs its **quiz** (`QuizSession`), rendering each question in
   a shared `QuestionPanel`; a dev-only `SingleQuestionBrowser` provides manual single-question
   browsing + Reset. `App.vue` is a thin mode hub over these components.
-- **lib kit (`src/lib/`)** — shared building blocks reused across many questions: theme,
-  plane factory, axis labels, snap-on-release, world↔screen mapping, MathTex async helper,
-  grab forgiveness, arrow follower, grade helpers, the markdown+KaTeX renderer (`md.ts`),
-  pure text-question grading (`text-grade.ts`), the quiz sequencer (`quiz.ts`), the matching
-  engine + shuffle (`matching.ts`, `shuffle.ts`), the lesson type (`lesson.ts`), the shared
-  scene factory (`interactive-scene.ts`) and vector-plane scene builder (`plane-scene.ts`),
-  the three scene families on top of it (`drag-target-scene.ts` for dragging one vector onto a
-  target, `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation — with
+- **lib kit (`src/lib/`)** — the host-side building blocks: the question data model
+  (`question.ts`, re-exporting the scene contract from manim-web-questions), the
+  markdown+KaTeX renderer (`md.ts`), pure text-question grading (`text-grade.ts`), the
+  quiz sequencer (`quiz.ts`), the matching engine + shuffle (`matching.ts`,
+  `shuffle.ts`), and the lesson type (`lesson.ts`). The three scene families the shipped
+  interactives use (`drag-target-scene.ts` for dragging one vector onto a target,
+  `basis-transform-scene.ts` for dragging î and ĵ to perform a transformation — with
   opt-in labels, span parallelogram, carried vector and no live grid — and
-  `polygon-drag-scene.ts` for dragging polygon corners, freely or along an L-shaped rail, to a
-  target with per-corner margin grading), the dashed component-guide reveal
-  (`component-guides.ts`), pure 2x2 matrix/basis math (`matrix2.ts`), pure rail projection
-  (`rails.ts`), and the state emitter. Extract a fine-grained duplicate here the moment a second
-  question needs it.
+  `polygon-drag-scene.ts` for dragging polygon corners, freely or along an L-shaped rail,
+  to a target with per-corner margin grading) live in the manim-web-questions package.
 
 ## Conventions
 
@@ -89,5 +94,5 @@ lets you browse a single question.
   must be reachable from outside this machine. Canvas is mobile-first and resizes to its
   container.
 - Palette, fonts, and arrow sizing are the faithful 3b1b/manim constants in
-  `src/lib/theme.ts`.
+  `packages/manim-web-questions/src/theme.ts`.
 - A dev-only test hook is exposed for e2e but never shipped in production builds.

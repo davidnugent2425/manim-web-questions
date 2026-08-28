@@ -1,5 +1,9 @@
-import { LEGACY_LABEL_SCALE, PALETTE } from '@/lib/theme';
-import { createPolygonDragScene, type PolygonVertexSpec } from '@/lib/polygon-drag-scene';
+import {
+  LEGACY_LABEL_SCALE,
+  PALETTE,
+  createPolygonDragScene,
+  type PolygonVertexSpec,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
 
 /** The polygon's corners in order: the origin, the tip of w, the free corner the user

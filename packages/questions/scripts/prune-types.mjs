@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const typesDir = fileURLToPath(new URL('../dist/types', import.meta.url));
 const retainedFiles = new Set([
+  'packages/manim-web-questions/src/question.d.ts',
   'packages/questions/src/index.d.ts',
   'src/catalog.d.ts',
   'src/lib/lesson.d.ts',

@@ -2,10 +2,13 @@
 // grading, and the reveal choreography come from the shared drag-target scene; what is
 // left here is this question's parameters and its green dashed component guides.
 import { DOWN, LEFT, type Vector3Tuple } from 'manim-web';
-import type { Point2 } from '@/lib/coords';
-import { addComponentGuides } from '@/lib/component-guides';
+import {
+  type Point2,
+  addComponentGuides,
+  createDragTargetScene,
+  type DragTargetCtx,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
-import { createDragTargetScene, type DragTargetCtx } from '@/lib/drag-target-scene';
 
 // --- Per-question parameters (mirror the original scene) ---
 const CORRECT: [number, number] = [-3, -3]; // target vector (grid units)

@@ -4,12 +4,17 @@
 // scene; what is left here is this question's parameters, its two inputs, and the faded
 // parallelogram hints.
 import { Arrow, type MathTex, type Vector3Tuple } from 'manim-web';
-import { ARROW, FONT, PALETTE } from '@/lib/theme';
-import { createArrow } from '@/lib/arrow';
-import { renderMathTex } from '@/lib/mathtex';
+import {
+  ARROW,
+  FONT,
+  PALETTE,
+  createArrow,
+  renderMathTex,
+  createDragTargetScene,
+  type DragTargetCtx,
+  colorOf,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
-import { createDragTargetScene, type DragTargetCtx } from '@/lib/drag-target-scene';
-import { colorOf } from '@/lib/vector-probes';
 
 // --- Per-question parameters (mirror the original scene) ---
 const V: [number, number] = [3, 1]; // v̂, yellow

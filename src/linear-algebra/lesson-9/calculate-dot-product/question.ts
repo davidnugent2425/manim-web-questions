@@ -1,9 +1,12 @@
 import { Arrow, DashedLine, type Vector3Tuple } from 'manim-web';
-import type { Vec2 } from '@/lib/matrix2';
-import { createReferenceVector } from '@/lib/reference-vector';
-import { ARROW, PALETTE } from '@/lib/theme';
+import {
+  type Vec2,
+  createReferenceVector,
+  ARROW,
+  PALETTE,
+  createDragTargetScene,
+} from 'manim-web-questions';
 import { defineQuestion } from '@/lib/question';
-import { createDragTargetScene } from '@/lib/drag-target-scene';
 
 const W: [number, number] = [2, 0];
 const V: [number, number] = [-1, 2];
