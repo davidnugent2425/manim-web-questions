@@ -53,9 +53,9 @@ its terms.
 
 ## Publishing
 
-Never publish from automation — publishing is manual and maintainer-only (see
-`RELEASING.md`). All publishes go to the user-scoped `@davidnugent2425/manim-web-questions`;
-the unscoped name stays unclaimed.
+Never publish from automation — publishing is manual and maintainer-only (see the
+README's publishing note). All publishes go to the user-scoped
+`@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
 
 ## Docs layout
 

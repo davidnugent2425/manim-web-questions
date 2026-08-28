@@ -50,8 +50,8 @@ pnpm test:e2e
 npm pack --dry-run
 ```
 
-CI runs all of these on every push. Publishing is manual and maintainer-only — see
-[RELEASING.md](RELEASING.md).
+CI runs all of these on every push. Publishing is manual and maintainer-only — see the
+README's publishing note.
 
 ## Conventions & docs
 

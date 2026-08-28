@@ -33,7 +33,7 @@ quiz content.
   ownership is transferable; scoped names don't squat the global one).
 - **Publishing is manual and local, never CI.** While ownership and final home are
   undecided, versions are prereleases (`0.1.0-dev.N`) published under the `dev`
-  dist-tag so nothing lands on `latest`. See RELEASING.md.
+  dist-tag so nothing lands on `latest` (`npm publish --tag dev`).
 - **The published interface is `dist/`, not `src/`.** `exports`/`types` point at built
   output (`dist/index.js`, `dist/types/index.d.ts`), `files` ships only `dist`, and
   `prepack` rebuilds so a tarball can never be stale. This replaces the workspace-era

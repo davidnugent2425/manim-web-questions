@@ -95,8 +95,11 @@ npm pack --dry-run
 `pnpm dev` serves the e2e harness (a plain HTML page mounting the fixture scenes) on
 http://localhost:8080 for interactive poking.
 
-CI runs all of these on every push. Publishing is manual — see
-[RELEASING.md](RELEASING.md).
+CI runs all of these on every push. Publishing is manual and maintainer-only, never CI:
+dev prereleases (`0.1.0-dev.N`) go out with `npm publish --tag dev` so nothing lands on
+`latest`, and every publish goes to the user-scoped `@davidnugent2425/manim-web-questions`
+(the unscoped name is deliberately unclaimed). `prepack` rebuilds `dist/`, and
+`publishConfig.access: "public"` is set, so no extra flags are needed.
 
 ## Supply chain
 
