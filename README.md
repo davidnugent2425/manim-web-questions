@@ -146,6 +146,9 @@ createDragTargetScene({
   snapGrid: 1, // drop snapping step in grid units (default 0.5; basis scenes default 1)
   range: 4, // clamp for drops, in grid units (defaults to the frame's xRange)
 });
+
+// Basis-transform scenes clamp per axis instead of a single range:
+// dragLimit: { x: 2, y: 2 } (defaults to bounds derived from the frame).
 ```
 
 Styling is a package-level theme: `theme()` returns the active `Theme` (palette, font

@@ -28,8 +28,8 @@ import { consumeOrRedden, migrateLabel } from './answer-reveal';
 import type { GradeResult, QuestionMount } from './question';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { vectorProbes } from './vector-probes';
-import { createVectorPlaneScene, resolveFrame } from './plane-scene';
-import type { FrameConfig } from './frame';
+import { createVectorPlaneScene } from './plane-scene';
+import { resolveFrame, type FrameConfig } from './frame';
 
 export const GRID = 0.5; // default snap grid step
 export const DOT_MARGIN = 0.17; // dot sized to the on-screen width of 0.17 grid units
@@ -86,13 +86,13 @@ export interface DragTargetSpec<Extra> {
   start: readonly [number, number];
   /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
   frame?: Partial<FrameConfig>;
-  /** Snap grid step in grid units; defaults to the shared GRID. */
+  /** Snap grid step in grid units; defaults to half units (`GRID`, 0.5). */
   snapGrid?: number;
   /** Clamp the dot to ±range grid units; defaults to the frame's x range. */
   range?: number;
-  /** Grab-forgiveness radius in world units; defaults to the shared DRAG_FORGIVENESS. */
+  /** Grab-forgiveness radius in world units; defaults to `DRAG_FORGIVENESS` (0.5). */
   dragForgiveness?: number;
-  /** Tolerance in grid units; defaults to the shared MARGIN. */
+  /** Tolerance in grid units; defaults to `MARGIN` (0.37). */
   margin?: number;
   /** Accept open-ended answers with a predicate instead of the exact target. */
   accept?(v: readonly [number, number]): boolean;

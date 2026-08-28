@@ -9,7 +9,7 @@
 // the scene).
 import { MathTex, NumberPlane, Scene } from 'manim-web';
 import type { BuildEpoch } from './epoch';
-import { DEFAULT_FRAME, frameMetrics, type FrameConfig } from './frame';
+import { frameMetrics, resolveFrame, type FrameConfig } from './frame';
 import { createAxisLabels, createNumberPlane, integerRange } from './plane';
 
 export interface VectorPlaneScene {
@@ -24,25 +24,19 @@ export interface VectorPlaneSceneOptions {
   readonly includeAxisLabels?: boolean;
 }
 
-export const resolveFrame = (frame?: Partial<FrameConfig>): FrameConfig => ({
-  ...DEFAULT_FRAME,
-  ...frame,
-});
-
 /**
  * The empty scene every question canvas opens with: a fixed-size canvas whose camera
  * frame is pinned (rather than the library default 14x8) so a plane sized to overrun the
  * frame is clipped edge-to-edge with no letterbox margins.
  */
-export const createFramedScene = (container: HTMLElement, frame?: Partial<FrameConfig>): Scene => {
-  const cfg = resolveFrame(frame);
+export const createFramedScene = (container: HTMLElement, frame: FrameConfig): Scene => {
   const scene = new Scene(container, {
-    width: cfg.width,
-    height: cfg.height,
+    width: frame.width,
+    height: frame.height,
     backgroundColor: '#000000',
   });
-  scene.camera.frameHeight = cfg.frameHeight;
-  scene.camera.frameWidth = frameMetrics(cfg).frameWidth;
+  scene.camera.frameHeight = frame.frameHeight;
+  scene.camera.frameWidth = frameMetrics(frame).frameWidth;
   return scene;
 };
 
@@ -50,9 +44,9 @@ export const createFramedScene = (container: HTMLElement, frame?: Partial<FrameC
  * the camera frame shows whole. */
 export const createFrameAxisLabels = (
   plane: NumberPlane,
-  frame?: Partial<FrameConfig>,
+  frame: FrameConfig,
 ): Promise<MathTex[]> => {
-  const { xLabelRange, yLabelRange } = frameMetrics(resolveFrame(frame));
+  const { xLabelRange, yLabelRange } = frameMetrics(frame);
   return createAxisLabels(
     plane,
     integerRange(-xLabelRange, xLabelRange),

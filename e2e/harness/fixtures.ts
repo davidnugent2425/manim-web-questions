@@ -177,6 +177,18 @@ const dragCustomFrame = createDragTargetScene<Record<string, never>>({
   createExtra: () => ({}),
 });
 
+/** Basis pair on the same square ±4 frame: the drawn grid derives from the frame, and
+ * an explicit dragLimit overrides the frame-derived travel bounds. */
+const basisCustomFrame = createBasisTransformScene({
+  question: 'basis-custom-frame',
+  frame: { width: 440, height: 440, xRange: 4, xLength: 8 },
+  dragLimit: { x: 2, y: 2 },
+  target: [
+    [2, 0],
+    [0, 1],
+  ],
+});
+
 /** The stock drag-target under a theme override: pink vector, teal reveal. */
 const dragThemed = withTheme(
   { palette: { vector: '#FF00AA', correct: '#00B3B3' } },
@@ -200,5 +212,6 @@ export const fixtures: Record<string, QuestionMount> = {
   'polygon-free': polygonFree,
   'polygon-rails': polygonRails,
   'drag-custom-frame': dragCustomFrame,
+  'basis-custom-frame': basisCustomFrame,
   'drag-themed': dragThemed,
 };

@@ -21,8 +21,8 @@ import { consumeOrRedden } from './answer-reveal';
 import { createReferenceVector, type ReferenceVector } from './reference-vector';
 import type { GradeResult, QuestionMount } from './question';
 import { projectToRail } from './rails';
-import { createVectorPlaneScene, resolveFrame } from './plane-scene';
-import type { FrameConfig } from './frame';
+import { createVectorPlaneScene } from './plane-scene';
+import { resolveFrame, type FrameConfig } from './frame';
 import { snapPoint } from './snapping';
 import { theme } from './theme';
 import type { Vec2 } from './matrix2';
@@ -64,7 +64,7 @@ export interface PolygonDragSpec {
   arrows: readonly PolygonArrowSpec[];
   /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
   frame?: Partial<FrameConfig>;
-  /** Snap grid step in grid units; defaults to the shared GRID. */
+  /** Snap grid step in grid units; defaults to half units (0.5). */
   snapGrid?: number;
   /** Clamp corners (and end rails) at ±range grid units; defaults to the frame's x range. */
   range?: number;

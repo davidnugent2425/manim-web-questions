@@ -29,9 +29,9 @@ import { createArrow, retargetArrow } from './arrow';
 import { addGrabForgiveness } from './grab';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { sceneWorldToScreen } from './coords';
-import { frameMetrics, type FrameConfig } from './frame';
+import { frameMetrics, resolveFrame, type FrameConfig } from './frame';
 import { createNumberPlane } from './plane';
-import { createFrameAxisLabels, createFramedScene, resolveFrame } from './plane-scene';
+import { createFrameAxisLabels, createFramedScene } from './plane-scene';
 import { renderMathTex } from './mathtex';
 import { withinMargin } from './grade';
 import { consumeOrRedden, migrateLabel } from './answer-reveal';
@@ -50,10 +50,6 @@ import { colorOf } from './vector-probes';
 /** Drops snap to whole grid units: a transformation is read off where the basis vectors
  * land, and these questions' answers are whole-number matrices. */
 const SNAP = 1;
-/** Grid lines drawn either side of the origin, and how far (in grid units) each one runs:
- * well past the frame, so a stretched or rotated grid still fills it. */
-const GRID_LINES = 6;
-const LINE_RUN = 14;
 /** The live grid leads; the static reference grid behind it stays quiet. */
 const liveStyle = (): GridStyle => ({
   color: theme().palette.grid,
@@ -125,6 +121,14 @@ interface GridStyle {
   readonly axisStroke: number;
 }
 
+/** Grid lines drawn either side of the origin, and how far (in grid units) each one runs:
+ * every line crosses the whole camera frame even rotated to its diagonal, so a stretched
+ * or rotated grid still fills it. */
+interface GridExtent {
+  readonly lines: number;
+  readonly run: number;
+}
+
 interface BasisTransformCtx extends SceneCtx {
   scene: Scene | null;
   /** Disposes both basis draggers: the factory only knows about one handle. */
@@ -174,8 +178,11 @@ export interface BasisTransformSpec {
   revealComponents?: boolean;
   /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
   frame?: Partial<FrameConfig>;
-  /** Snap grid step in grid units; defaults to whole units (SNAP). */
+  /** Snap grid step in grid units; defaults to whole units (1). */
   snapGrid?: number;
+  /** Travel bounds in grid units either side of the origin. Defaults to bounds derived
+   * from the frame: far enough to reach any on-screen target, never off-canvas. */
+  dragLimit?: { readonly x: number; readonly y: number };
 }
 
 const world = (plane: NumberPlane, v: Vec2): Vector3Tuple => plane.c2p(v[0], v[1]);
@@ -189,18 +196,19 @@ const world = (plane: NumberPlane, v: Vec2): Vector3Tuple => plane.c2p(v[0], v[1
 const createGrid = (
   base: NumberPlane,
   style: GridStyle,
+  extent: GridExtent,
 ): { group: VGroup; lines: readonly GridLine[] } => {
   const lines: GridLine[] = [];
-  for (let k = -GRID_LINES; k <= GRID_LINES; k += 1) {
+  for (let k = -extent.lines; k <= extent.lines; k += 1) {
     const axis = k === 0;
     const spans: readonly [Vec2, Vec2][] = [
       [
-        [k, -LINE_RUN],
-        [k, LINE_RUN],
+        [k, -extent.run],
+        [k, extent.run],
       ],
       [
-        [-LINE_RUN, k],
-        [LINE_RUN, k],
+        [-extent.run, k],
+        [extent.run, k],
       ],
     ];
     for (const [from, to] of spans) {
@@ -299,12 +307,12 @@ const createSpan = (base: NumberPlane, m: Matrix2): Polygon =>
 
 export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMount => {
   const frame = resolveFrame(spec.frame);
-  const { unit } = frameMetrics(frame);
-  /** Grid units the camera frame shows vertically, to one decimal: the plane's y range only
-   * has to cover the frame, and a round-ish number keeps its unit ticks on screen. */
-  const yRange = Math.round((frame.frameHeight / unit / 2) * 10) / 10;
-  /** Travel bounds in grid units: far enough to reach any target, never off-canvas. */
-  const dragLimit = { x: frame.xRange - 1, y: Math.floor(yRange) } as const;
+  const { unit, frameWidth, plotYRange: yRange } = frameMetrics(frame);
+  const dragLimit = spec.dragLimit ?? { x: frame.xRange - 1, y: Math.floor(yRange) };
+  const extent: GridExtent = {
+    lines: frame.xRange,
+    run: 2 * Math.ceil(Math.hypot(frameWidth, frame.frameHeight) / 2 / unit),
+  };
   const snapGrid = spec.snapGrid ?? SNAP;
   const targetBasis = basisOf(spec.target);
   const latex = spec.labels ?? LATEX;
@@ -345,8 +353,8 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       });
       // The static grey grid stays put, so the reader can see where the space came from;
       // the live grid is drawn on top of it.
-      const reference = createGrid(base, referenceStyle());
-      const transformed = createGrid(base, liveStyle());
+      const reference = createGrid(base, referenceStyle(), extent);
+      const transformed = createGrid(base, liveStyle(), extent);
 
       const labels = await Promise.all(
         KEYS.map((key) =>

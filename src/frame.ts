@@ -23,6 +23,12 @@ export const DEFAULT_FRAME: FrameConfig = {
   xLength: 13,
 };
 
+/** Fill a spec's partial frame with the stock defaults. */
+export const resolveFrame = (frame?: Partial<FrameConfig>): FrameConfig => ({
+  ...DEFAULT_FRAME,
+  ...frame,
+});
+
 export interface FrameMetrics {
   /** Camera frame width in world units (frameHeight × canvas aspect). */
   readonly frameWidth: number;
@@ -31,6 +37,10 @@ export interface FrameMetrics {
   /** Grid rows either side of the origin: enough that the plane still overruns the
    * camera frame vertically at the shared unit. */
   readonly yRange: number;
+  /** Grid rows the camera frame shows vertically, to one decimal: enough for a
+   * uniformly-scaled plane to cover the frame, and round-ish so its unit ticks stay
+   * on screen. */
+  readonly plotYRange: number;
   /** Rows the frame shows whole, so no axis label is drawn off-canvas. */
   readonly yLabelRange: number;
   /** Columns the frame shows whole. */
@@ -44,6 +54,7 @@ export const frameMetrics = (cfg: FrameConfig): FrameMetrics => {
     frameWidth,
     unit,
     yRange: Math.ceil(cfg.frameHeight / 2 / unit),
+    plotYRange: Math.round((cfg.frameHeight / 2 / unit) * 10) / 10,
     yLabelRange: Math.floor(cfg.frameHeight / 2 / unit),
     xLabelRange: Math.floor(frameWidth / 2 / unit),
   };

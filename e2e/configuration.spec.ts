@@ -1,6 +1,7 @@
 // Headless-browser suite for the configuration seams: a custom `FrameConfig` (canvas
 // size, plane range, world scale, snap grid) driven through the `drag-custom-frame`
-// fixture, and a `setTheme` override driven through `drag-themed`.
+// and `basis-custom-frame` fixtures, and a `setTheme` override driven through
+// `drag-themed`.
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
@@ -34,6 +35,33 @@ test.describe('custom frame (440x440 canvas, ±4 over 8, whole-unit snap)', () =
     const [gx, gy] = (await h.readGrid(page))!;
     expect(gx).toBeCloseTo(4, 6);
     expect(gy).toBeCloseTo(-4, 6);
+  });
+});
+
+test.describe('basis transform on a custom frame (440x440, ±4 over 8, dragLimit ±2)', () => {
+  test.beforeEach(async ({ page }) => {
+    await h.openFixture(page, 'basis-custom-frame');
+  });
+
+  test('draws the basis grid to the extent the frame needs, not the stock extent', async ({
+    page,
+  }) => {
+    const box = (await page.locator('[data-test="host"] canvas').boundingBox())!;
+    expect(box.width).toBeCloseTo(440, 0);
+    expect(box.height).toBeCloseTo(440, 0);
+
+    // Each grid line runs ±12 grid units at 1 world unit each: enough to cross the
+    // square 8-unit frame on its diagonal. The stock extent (run 14) would give 28.
+    const size = (await h.transformedSize(page))!;
+    expect(size.width).toBeCloseTo(24, 1);
+    expect(size.height).toBeCloseTo(24, 1);
+  });
+
+  test('drags clamp at the spec dragLimit, not the frame-derived bound', async ({ page }) => {
+    await h.dragGrid(page, [1, 0], [3.4, 0]); // past the ±2 limit
+    const grid = (await h.basisGrid(page))!;
+    expect(grid.i[0]).toBeCloseTo(2, 5);
+    expect(grid.i[1]).toBeCloseTo(0, 5);
   });
 });
 
