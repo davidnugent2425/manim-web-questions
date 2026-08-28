@@ -2,6 +2,17 @@
   "name": "@davidnugent2425/manim-web-questions",
   "version": "0.1.0-dev.0",
   "description": "Graded interactive manim-web scenes: a framework-agnostic mount/grade contract, reusable scene families, and an interaction kit",
+  "keywords": [
+    "manim",
+    "manim-web",
+    "interactive",
+    "quiz",
+    "grading",
+    "math",
+    "linear-algebra",
+    "education",
+    "canvas"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/davidnugent2425/manim-web-questions.git"
@@ -23,7 +34,8 @@
     ".": {
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": false,
   "scripts": {

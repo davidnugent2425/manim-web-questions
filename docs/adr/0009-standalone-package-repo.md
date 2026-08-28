@@ -12,7 +12,9 @@ first as `src/lib/` modules and then as a private workspace package
 (`packages/manim-web-questions`, that repo's ADR-0008). The layer is general — a typed
 mount/grade contract, a scene lifecycle factory, three scene families, and an
 interaction kit whose only dependency is `manim-web` — while the quiz repo's data model,
-text-question mechanics, sequencing, and Vue shell are host-specific. Nothing else in
+text-question mechanics, sequencing, and Vue shell are host-specific. ADRs 0001–0008
+cover that quiz application and stay canonical in its repo (they also remain readable in
+this repo's pre-split history); this repo's numbering continues from them. Nothing else in
 the ecosystem combines manim-web rendering with a graded question lifecycle, so the
 layer is worth consuming (and eventually contributing to) independently of the 3b1b
 quiz content.

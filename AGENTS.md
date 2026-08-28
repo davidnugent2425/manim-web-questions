@@ -5,8 +5,11 @@
 - `pnpm install` — install dependencies (pnpm; supply-chain age gate is active)
 - `pnpm build` — library build (`dist/index.js` + `dist/types/`)
 - `pnpm test` — unit tests (Vitest)
-- `pnpm typecheck` / `pnpm lint` / `pnpm format`
+- `pnpm typecheck` / `pnpm lint` / `pnpm format` / `pnpm format:check`
 - `npm pack --dry-run` — inspect the publishable tarball
+
+CI runs typecheck, lint, `format:check`, unit tests, build, and the pack dry-run on
+every push.
 
 ## Development flow (tests-first)
 

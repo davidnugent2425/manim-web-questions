@@ -1,13 +1,14 @@
 # Contributing
 
 This package owns the **manim-coupled interactive layer** only: the `SceneApi` contract,
-the scene lifecycle factory, the scene families, and the interaction kit. Host concerns —
+the scene lifecycle factory, the scene families, and the interaction kit (`CONTEXT.md`
+holds the module-by-module inventory). Host concerns —
 question data models, multiple-choice/matching mechanics, quiz sequencing, prose
 rendering — belong in consumers (see
 [community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes), the
 flagship consumer).
 
-`CONTEXT.md` holds the shared vocabulary — read it before working here.
+`CONTEXT.md` also holds the shared vocabulary — read it before working here.
 
 ## Rules of the road
 
@@ -38,7 +39,7 @@ by consumers' browser e2e suites — this repo carries no browser tests today.
 
 ```bash
 pnpm install
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
 pnpm build
 npm pack --dry-run
 ```

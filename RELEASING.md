@@ -20,7 +20,7 @@ published under the `dev` dist-tag so nothing lands on `latest`:
 ```bash
 git checkout main && git pull
 pnpm install
-npm publish --dry-run   # inspect the tarball contents first
+npm publish --dry-run   # CI's `npm pack --dry-run` plus registry/auth checks
 npm publish --tag dev
 ```
 

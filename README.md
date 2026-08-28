@@ -28,17 +28,14 @@ see [Installing](#installing)).
     opt-in labels, span parallelogram, and carried vector;
   - `polygon-drag-scene.ts` — drag polygon corners, freely or along an L-shaped rail,
     with per-corner margin grading.
-- **The interaction kit** — world↔screen coordinate math (`coords.ts`), grid snapping
-  (`snapping.ts`), grab forgiveness (`grab.ts`), arrow follower (`arrow.ts`), async
-  MathTex rendering (`mathtex.ts`), rail projection (`rails.ts`), target checks
-  (`target.ts`), answer reveal (`answer-reveal.ts`), dashed component guides
-  (`component-guides.ts`), reference vectors and probes (`reference-vector.ts`,
-  `vector-probes.ts`), and the vector-plane build-head (`plane-scene.ts`, `plane.ts`).
-- **Pure helpers** — margin grading (`grade.ts`), 2×2 matrix math (`matrix2.ts`), the
-  scene state machine (`state.ts`), and build epochs (`epoch.ts`).
-- **Theme** (`theme.ts`) — the faithful 3b1b/manim palette, fonts, and arrow sizing.
+- **The interaction kit** — the shared building blocks scenes compose: coordinate math,
+  snapping, grab forgiveness, arrows, async MathTex, rails, targets, answer reveal,
+  guides, and probes.
+- **Pure helpers and the theme** — margin grading, 2×2 matrix math, the scene state
+  machine, build epochs, and the faithful 3b1b/manim palette (`theme.ts`).
 
-The only runtime dependency is `manim-web`.
+[CONTEXT.md](CONTEXT.md) holds the module-by-module inventory. The only runtime
+dependency is `manim-web`.
 
 ## Example
 
@@ -88,7 +85,7 @@ pnpm add @davidnugent2425/manim-web-questions@dev
 
 ```bash
 pnpm install
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
 pnpm build       # dist/index.js + dist/types/
 npm pack --dry-run
 ```
