@@ -53,13 +53,16 @@ its terms.
 
 ## Publishing
 
-Never publish from automation — publishing is manual and maintainer-only (see the
-README's publishing note). All publishes go to the user-scoped
+Never publish from automation — publishing is manual and maintainer-only (see
+`RELEASING.md`). All publishes go to the user-scoped
 `@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
 
 ## Docs layout
 
-Committed & durable: `README.md`, `CONTEXT.md`, `docs/adr/`.
+Committed & durable: `README.md`, subdirectory READMEs (`src/README.md`, `e2e/README.md`),
+`CONTEXT.md`, `RELEASING.md`, `docs/adr/`, and the README's example images under
+`docs/images/`. The top-level README stays high level: detail belongs in the subdirectory
+READMEs.
 Transient planning artifacts (specs, tickets, handoffs, research notes) live under
 `.scratch/` — gitignored and local-only, never committed.
 
