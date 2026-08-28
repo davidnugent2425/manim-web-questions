@@ -17,7 +17,7 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { FONT, PALETTE } from './theme';
+import { theme } from './theme';
 import { addGrabForgiveness } from './grab';
 import { createArrow, retargetArrow } from './arrow';
 import type { Point2 } from './coords';
@@ -28,12 +28,12 @@ import { consumeOrRedden, migrateLabel } from './answer-reveal';
 import type { GradeResult, QuestionMount } from './question';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { vectorProbes } from './vector-probes';
-import { createVectorPlaneScene } from './plane-scene';
+import { createVectorPlaneScene, resolveFrame } from './plane-scene';
+import type { FrameConfig } from './frame';
 
-export const GRID = 0.5; // snap grid step
-export const RANGE = 6; // clamp the dot to ±RANGE
+export const GRID = 0.5; // default snap grid step
 export const DOT_MARGIN = 0.17; // dot sized to the on-screen width of 0.17 grid units
-export const DRAG_FORGIVENESS = 0.5; // grab within 0.5 world units of the dot
+export const DRAG_FORGIVENESS = 0.5; // default: grab within 0.5 world units of the dot
 /** Tolerance in grid units: a 0.17 dot-radius tolerance plus 0.2 slack. */
 export const MARGIN = 0.37;
 /** Filled text reads stronger than a stroked line, so hint labels stay above their arrows. */
@@ -84,6 +84,14 @@ export interface DragTargetSpec<Extra> {
   /** The answer's position in grid units, and where the dot starts (deliberately wrong). */
   target: readonly [number, number];
   start: readonly [number, number];
+  /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
+  frame?: Partial<FrameConfig>;
+  /** Snap grid step in grid units; defaults to the shared GRID. */
+  snapGrid?: number;
+  /** Clamp the dot to ±range grid units; defaults to the frame's x range. */
+  range?: number;
+  /** Grab-forgiveness radius in world units; defaults to the shared DRAG_FORGIVENESS. */
+  dragForgiveness?: number;
   /** Tolerance in grid units; defaults to the shared MARGIN. */
   margin?: number;
   /** Accept open-ended answers with a predicate instead of the exact target. */
@@ -118,13 +126,17 @@ const answerEnd = <Extra>(ctx: DragTargetCtx<Extra>): Vector3Tuple => {
 };
 
 export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): QuestionMount => {
+  const frame = resolveFrame(spec.frame);
   const margin = spec.margin ?? MARGIN;
-  const constrainY: [number, number] = spec.axis === 'x' ? [0, 0] : [-RANGE, RANGE];
+  const range = spec.range ?? frame.xRange;
+  const snapGrid = spec.snapGrid ?? GRID;
+  const dragForgiveness = spec.dragForgiveness ?? DRAG_FORGIVENESS;
+  const constrainY: [number, number] = spec.axis === 'x' ? [0, 0] : [-range, range];
   const snapY = spec.axis === 'x' ? 0 : undefined;
   const snapAnswer = (gx: number, gy: number): readonly [number, number] =>
     snapPoint(gx, snapY ?? gy, {
-      grid: GRID,
-      range: RANGE,
+      grid: snapGrid,
+      range,
     });
   const createAnswerArrow =
     spec.arrow === false
@@ -147,7 +159,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
 
     build: async (ctx, container, epoch) => {
       const token = epoch.begin();
-      const setup = await createVectorPlaneScene(container, epoch, token);
+      const setup = await createVectorPlaneScene(container, epoch, token, { frame });
       if (!setup) return; // superseded by a newer reset/dispose/switch
       const { scene, plane, origin } = setup;
       ctx.scene = scene;
@@ -166,16 +178,16 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       ctx.dot = new Dot({
         point: plane.c2p(spec.start[0], spec.start[1]),
         radius: dotRadius,
-        color: PALETTE.vector,
+        color: theme().palette.vector,
         fillOpacity: 1,
       });
-      addGrabForgiveness(ctx.dot, dotRadius, DRAG_FORGIVENESS);
+      addGrabForgiveness(ctx.dot, dotRadius, dragForgiveness);
 
       ctx.arrow = createAnswerArrow(origin, answerEnd(ctx));
       ctx.label = await renderMathTex({
         latex: spec.labelLatex,
-        color: PALETTE.vector,
-        fontSize: FONT.vector,
+        color: theme().palette.vector,
+        fontSize: theme().font.vector,
       });
       if (!isCurrent()) return;
       // Anchor by world offset from the dot's CENTER (not nextTo): the dot carries an
@@ -196,7 +208,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       scene.render();
 
       ctx.dragger = makeDraggable(ctx.dot, scene, {
-        constrainX: [-RANGE, RANGE],
+        constrainX: [-range, range],
         constrainY,
         onDrag: (): void => {
           track();
@@ -234,7 +246,7 @@ export const createDragTargetScene = <Extra>(spec: DragTargetSpec<Extra>): Quest
       const correctTip = plane.c2p(revealed[0], revealed[1]);
       spec.reveal?.(ctx, { scene, plane, origin, correctTip, ok });
 
-      scene.add(createArrow(origin, correctTip, undefined, PALETTE.correct));
+      scene.add(createArrow(origin, correctTip, undefined, theme().palette.correct));
 
       if (!ctx.labelVisible) {
         scene.add(label);

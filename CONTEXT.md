@@ -59,8 +59,14 @@ build, grade, teardown?, devHook? })`: owns the build epoch, state machine, life
   fixture picker, scene host, Check/Reset buttons, and a verdict line; `fixtures.ts`
   defines one package-owned scene per family (plus grading/constraint variants) that the
   Playwright specs under `e2e/` exercise.
-- **Theme** (`theme.ts`) — the faithful 3b1b/manim palette, fonts, and arrow sizing
-  constants scenes draw with.
+- **Frame** (`frame.ts`) — the configurable canvas/plane geometry: a `FrameConfig`
+  (canvas width/height, camera frame height, ±x grid range, x world length) plus the
+  derived metrics (`frameMetrics`: frame width, unit scale, y ranges). Every scene
+  family takes an optional `frame` in its spec, defaulting to `DEFAULT_FRAME`
+  (700×440, 8-unit frame, ±6 over 13).
+- **Theme** (`theme.ts`) — the active palette, font sizes, arrow and faded-grid styling
+  scenes draw with. `theme()` reads it, `setTheme(overrides)` replaces it package-wide
+  (each call starts from `defaultTheme`, the faithful 3b1b/manim look).
 
 ## Conventions
 

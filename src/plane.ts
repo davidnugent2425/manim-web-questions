@@ -1,5 +1,5 @@
 import { MathTex, NumberPlane, type NumberPlaneOptions } from 'manim-web';
-import { FADED_GRID, FONT, PALETTE } from './theme';
+import { theme } from './theme';
 
 export interface PlaneConfig {
   /** Visible axis ranges with a unit-1 step, e.g. [-6, 6, 1]. */
@@ -13,24 +13,26 @@ export interface PlaneConfig {
 }
 
 /**
- * NumberPlane styled to the faithful 3b1b look: BLUE_D grid lines, a faded 0.5
- * sub-grid, LIGHT_GREY axes with optional tick marks, and axes that overrun the visible frame.
+ * NumberPlane styled to the active theme (the default is the faithful 3b1b look):
+ * themed grid lines, a faded 0.5 sub-grid, themed axes with optional tick marks, and
+ * axes that overrun the visible frame.
  */
 export const createNumberPlane = (cfg: PlaneConfig): NumberPlane => {
+  const { palette, fadedGrid } = theme();
   const opts: NumberPlaneOptions = {
     xRange: [...cfg.xRange],
     yRange: [...cfg.yRange],
     xLength: cfg.xLength,
     yLength: cfg.yLength,
-    backgroundLineStyle: { color: PALETTE.grid, strokeWidth: 1, opacity: 1 },
+    backgroundLineStyle: { color: palette.grid, strokeWidth: 1, opacity: 1 },
     fadedLineRatio: 1,
     fadedLineStyle: {
-      color: PALETTE.grid,
-      strokeWidth: FADED_GRID.stroke,
-      opacity: FADED_GRID.opacity,
+      color: palette.grid,
+      strokeWidth: fadedGrid.stroke,
+      opacity: fadedGrid.opacity,
     },
     axisConfig: {
-      color: PALETTE.axis,
+      color: palette.axis,
       includeTicks: cfg.includeTicks ?? true,
       tickSize: 0.12,
     },
@@ -50,7 +52,7 @@ export const integerRange = (from: number, to: number, step = 1): number[] => {
 };
 
 /**
- * Place integer tick labels along the x- and y-axes (white, FONT.axis), positioned
+ * Place integer tick labels along the x- and y-axes (themed color and size), positioned
  * just off each axis. Labels are awaited (rendered) before being returned.
  */
 export const createAxisLabels = async (
@@ -58,17 +60,18 @@ export const createAxisLabels = async (
   xs: readonly number[],
   ys: readonly number[],
 ): Promise<MathTex[]> => {
+  const { palette, font } = theme();
   const labels: MathTex[] = [];
   for (const x of xs) {
     labels.push(
-      new MathTex({ latex: String(x), fontSize: FONT.axis, color: PALETTE.axisLabel }).moveTo(
+      new MathTex({ latex: String(x), fontSize: font.axis, color: palette.axisLabel }).moveTo(
         plane.c2p(x, -0.3),
       ),
     );
   }
   for (const y of ys) {
     labels.push(
-      new MathTex({ latex: String(y), fontSize: FONT.axis, color: PALETTE.axisLabel }).moveTo(
+      new MathTex({ latex: String(y), fontSize: font.axis, color: palette.axisLabel }).moveTo(
         plane.c2p(-0.3, y),
       ),
     );

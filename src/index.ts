@@ -4,6 +4,7 @@ export * from './question';
 
 // Scene lifecycle and families.
 export * from './interactive-scene';
+export * from './frame';
 export * from './plane-scene';
 export * from './plane';
 export * from './drag-target-scene';

@@ -24,13 +24,14 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { FONT, PALETTE } from './theme';
+import { theme } from './theme';
 import { createArrow, retargetArrow } from './arrow';
 import { addGrabForgiveness } from './grab';
 import { createInteractiveScene, type SceneCtx } from './interactive-scene';
 import { sceneWorldToScreen } from './coords';
+import { frameMetrics, type FrameConfig } from './frame';
 import { createNumberPlane } from './plane';
-import { FRAME, PLANE_SCALE, createFrameAxisLabels, createFramedScene } from './plane-scene';
+import { createFrameAxisLabels, createFramedScene, resolveFrame } from './plane-scene';
 import { renderMathTex } from './mathtex';
 import { withinMargin } from './grade';
 import { consumeOrRedden, migrateLabel } from './answer-reveal';
@@ -46,10 +47,6 @@ import { snapCoord } from './snapping';
 import type { GradeResult, QuestionMount } from './question';
 import { colorOf } from './vector-probes';
 
-const { xRange: X_RANGE, xLength: X_LENGTH, unit: UNIT } = PLANE_SCALE;
-/** Grid units the camera frame shows vertically, to one decimal: the plane's y range only
- * has to cover the frame, and a round-ish number keeps its unit ticks on screen. */
-const Y_RANGE = Math.round((FRAME.height / UNIT / 2) * 10) / 10;
 /** Drops snap to whole grid units: a transformation is read off where the basis vectors
  * land, and these questions' answers are whole-number matrices. */
 const SNAP = 1;
@@ -58,20 +55,18 @@ const SNAP = 1;
 const GRID_LINES = 6;
 const LINE_RUN = 14;
 /** The live grid leads; the static reference grid behind it stays quiet. */
-const LIVE_STYLE = {
-  color: PALETTE.grid,
-  axisColor: PALETTE.axis,
+const liveStyle = (): GridStyle => ({
+  color: theme().palette.grid,
+  axisColor: theme().palette.axis,
   stroke: 2,
   axisStroke: 3.5,
-} as const;
-const REFERENCE_STYLE = {
-  color: PALETTE.referenceGrid,
-  axisColor: PALETTE.referenceGrid,
+});
+const referenceStyle = (): GridStyle => ({
+  color: theme().palette.referenceGrid,
+  axisColor: theme().palette.referenceGrid,
   stroke: 1,
   axisStroke: 1.5,
-} as const;
-/** Travel bounds in grid units: far enough to reach any target, never off-canvas. */
-const DRAG_LIMIT = { x: X_RANGE - 1, y: Math.floor(Y_RANGE) } as const;
+});
 const DOT_RADIUS = 0.14; // grid units
 const DRAG_FORGIVENESS = 0.5; // grab within 0.5 world units of a dot
 /** Tolerance in grid units. Drops snap to the grid, so this only forgives float dust. */
@@ -177,6 +172,10 @@ export interface BasisTransformSpec {
    * default: a bare pair of answer arrows is the norm, and on an open-ended question the
    * numbers would read as *the* answer. */
   revealComponents?: boolean;
+  /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
+  frame?: Partial<FrameConfig>;
+  /** Snap grid step in grid units; defaults to whole units (SNAP). */
+  snapGrid?: number;
 }
 
 const world = (plane: NumberPlane, v: Vec2): Vector3Tuple => plane.c2p(v[0], v[1]);
@@ -246,7 +245,7 @@ const currentMatrix = (plane: NumberPlane, basis: Basis<BasisVector>): Matrix2 =
   matrixFromBasis(gridOf(plane, basis.i.dot), gridOf(plane, basis.j.dot));
 
 const dashedGuide = (from: Vector3Tuple, to: Vector3Tuple): DashedLine =>
-  new DashedLine({ start: from, end: to, color: PALETTE.correct, dashLength: 0.12 });
+  new DashedLine({ start: from, end: to, color: theme().palette.correct, dashLength: 0.12 });
 
 /**
  * Break each answer into its coordinates: a dashed run along x, then up or down to the
@@ -277,8 +276,8 @@ const revealGuides = (scene: Scene, base: NumberPlane, targets: Basis<Vec2>): re
 const addComponentLabel = async (scene: Scene, value: number, at: Vector3Tuple): Promise<void> => {
   const label = await renderMathTex({
     latex: String(value),
-    color: PALETTE.correct,
-    fontSize: FONT.component,
+    color: theme().palette.correct,
+    fontSize: theme().font.component,
   });
   label.moveTo(at);
   scene.add(label);
@@ -294,11 +293,19 @@ const spanCorners = (m: Matrix2): readonly Vec2[] => {
 const createSpan = (base: NumberPlane, m: Matrix2): Polygon =>
   new Polygon({
     vertices: spanCorners(m).map((corner) => world(base, corner)),
-    color: PALETTE.yellow,
+    color: theme().palette.yellow,
     fillOpacity: SPAN_OPACITY,
   });
 
 export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMount => {
+  const frame = resolveFrame(spec.frame);
+  const { unit } = frameMetrics(frame);
+  /** Grid units the camera frame shows vertically, to one decimal: the plane's y range only
+   * has to cover the frame, and a round-ish number keeps its unit ticks on screen. */
+  const yRange = Math.round((frame.frameHeight / unit / 2) * 10) / 10;
+  /** Travel bounds in grid units: far enough to reach any target, never off-canvas. */
+  const dragLimit = { x: frame.xRange - 1, y: Math.floor(yRange) } as const;
+  const snapGrid = spec.snapGrid ?? SNAP;
   const targetBasis = basisOf(spec.target);
   const latex = spec.labels ?? LATEX;
   const liveGrid = spec.liveGrid ?? true;
@@ -329,35 +336,35 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
 
     build: async (ctx, container, epoch) => {
       const token = epoch.begin();
-      const scene = createFramedScene(container);
+      const scene = createFramedScene(container, frame);
       const base = createNumberPlane({
-        xRange: [-X_RANGE, X_RANGE, 1],
-        yRange: [-Y_RANGE, Y_RANGE, 1],
-        xLength: X_LENGTH,
-        yLength: 2 * Y_RANGE * UNIT,
+        xRange: [-frame.xRange, frame.xRange, 1],
+        yRange: [-yRange, yRange, 1],
+        xLength: frame.xLength,
+        yLength: 2 * yRange * unit,
       });
       // The static grey grid stays put, so the reader can see where the space came from;
       // the live grid is drawn on top of it.
-      const reference = createGrid(base, REFERENCE_STYLE);
-      const transformed = createGrid(base, LIVE_STYLE);
+      const reference = createGrid(base, referenceStyle());
+      const transformed = createGrid(base, liveStyle());
 
       const labels = await Promise.all(
         KEYS.map((key) =>
           renderMathTex({
             latex: latex[key],
-            color: key === 'i' ? PALETTE.purple : PALETTE.yellow,
-            fontSize: FONT.vector,
+            color: key === 'i' ? theme().palette.purple : theme().palette.yellow,
+            fontSize: theme().font.vector,
           }),
         ),
       );
       const trackedLabel = spec.trackVector
         ? await renderMathTex({
             latex: spec.trackVector.latex,
-            color: PALETTE.vector,
-            fontSize: FONT.vector,
+            color: theme().palette.vector,
+            fontSize: theme().font.vector,
           })
         : null;
-      const axisLabels = spec.axisNumbers ? await createFrameAxisLabels(base) : [];
+      const axisLabels = spec.axisNumbers ? await createFrameAxisLabels(base, frame) : [];
       if (!epoch.isCurrent(token)) return; // superseded by a newer reset/dispose/switch
 
       scene.add(reference.group);
@@ -375,8 +382,8 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
 
       const radius = world(base, [DOT_RADIUS, 0])[0] - world(base, [0, 0])[0];
       const constrain = {
-        constrainX: [world(base, [-DRAG_LIMIT.x, 0])[0], world(base, [DRAG_LIMIT.x, 0])[0]],
-        constrainY: [world(base, [0, -DRAG_LIMIT.y])[1], world(base, [0, DRAG_LIMIT.y])[1]],
+        constrainX: [world(base, [-dragLimit.x, 0])[0], world(base, [dragLimit.x, 0])[0]],
+        constrainY: [world(base, [0, -dragLimit.y])[1], world(base, [0, dragLimit.y])[1]],
       } as const;
 
       // The grid IS the two basis vectors, so every move redraws it. A drop snaps to the
@@ -389,8 +396,8 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
           const [gx, gy] = gridOf(base, vector.dot);
           vector.dot.moveTo(
             world(base, [
-              snapCoord(gx, { grid: SNAP, range: DRAG_LIMIT.x }),
-              snapCoord(gy, { grid: SNAP, range: DRAG_LIMIT.y }),
+              snapCoord(gx, { grid: snapGrid, range: dragLimit.x }),
+              snapCoord(gy, { grid: snapGrid, range: dragLimit.y }),
             ]),
           );
         }
@@ -416,7 +423,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       };
 
       const build = (key: 'i' | 'j', start: Vec2, label: MathTex): BasisVector => {
-        const color = key === 'i' ? PALETTE.purple : PALETTE.yellow;
+        const color = key === 'i' ? theme().palette.purple : theme().palette.yellow;
         const dot = new Dot({ point: world(base, start), radius, color, fillOpacity: 1 });
         addGrabForgiveness(dot, radius, DRAG_FORGIVENESS);
         const vector: BasisVector = {
@@ -442,7 +449,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       };
       if (trackedLabel) {
         ctx.tracked = {
-          arrow: createArrow([0, 0, 0], [0, 0, 0], undefined, PALETTE.vector),
+          arrow: createArrow([0, 0, 0], [0, 0, 0], undefined, theme().palette.vector),
           label: trackedLabel,
           visible: true,
         };
@@ -486,7 +493,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
       // The span is the pair's own parallelogram, so it is right exactly when they are.
       if (ctx.span) {
         ctx.span.setVertices(spanCorners(revealed).map((c) => world(base, c)));
-        ctx.span.setColor(correct.i && correct.j ? PALETTE.correct : PALETTE.wrong);
+        ctx.span.setColor(correct.i && correct.j ? theme().palette.correct : theme().palette.wrong);
       }
 
       // A tracked vector is carried by the pair, so it is right exactly when they are: it
@@ -497,7 +504,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
         consumeOrRedden(scene, ok, ctx.tracked.arrow);
         ctx.tracked.visible = !ok;
         const tip = world(base, landing);
-        scene.add(createArrow([0, 0, 0], tip, undefined, PALETTE.correct));
+        scene.add(createArrow([0, 0, 0], tip, undefined, theme().palette.correct));
         migrateLabel(ctx.tracked.label, [
           tip[0] + TRACKED_LABEL_OFFSET[0],
           tip[1] + TRACKED_LABEL_OFFSET[1],
@@ -510,7 +517,7 @@ export const createBasisTransformScene = (spec: BasisTransformSpec): QuestionMou
 
       for (const key of KEYS) {
         const tip = world(base, revealedBasis[key]);
-        scene.add(createArrow([0, 0, 0], tip, undefined, PALETTE.correct));
+        scene.add(createArrow([0, 0, 0], tip, undefined, theme().palette.correct));
         const [dx, dy] = GRADED_LABEL_OFFSET[key];
         migrateLabel(basis[key].label, [tip[0] + dx, tip[1] + dy, 0]);
       }

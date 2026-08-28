@@ -21,9 +21,10 @@ import { consumeOrRedden } from './answer-reveal';
 import { createReferenceVector, type ReferenceVector } from './reference-vector';
 import type { GradeResult, QuestionMount } from './question';
 import { projectToRail } from './rails';
-import { createVectorPlaneScene } from './plane-scene';
+import { createVectorPlaneScene, resolveFrame } from './plane-scene';
+import type { FrameConfig } from './frame';
 import { snapPoint } from './snapping';
-import { PALETTE } from './theme';
+import { theme } from './theme';
 import type { Vec2 } from './matrix2';
 import { isAtTarget } from './target';
 import { vectorProbes } from './vector-probes';
@@ -61,6 +62,12 @@ export interface PolygonDragSpec {
   /** The polygon's corners in drawing order. */
   vertices: readonly PolygonVertexSpec[];
   arrows: readonly PolygonArrowSpec[];
+  /** Canvas and plane geometry; defaults to the stock 700x440 / 8-unit / ±6 frame. */
+  frame?: Partial<FrameConfig>;
+  /** Snap grid step in grid units; defaults to the shared GRID. */
+  snapGrid?: number;
+  /** Clamp corners (and end rails) at ±range grid units; defaults to the frame's x range. */
+  range?: number;
 }
 
 /** A built corner: a world point that stays put, or the dot the user drags. */
@@ -82,7 +89,6 @@ interface PolygonDragCtx extends SceneCtx {
 
 const MARGIN = 0.2;
 const GRID = 0.5;
-const RANGE = 6;
 const DOT_MARGIN = 0.17;
 const DRAG_FORGIVENESS = 0.5;
 
@@ -92,7 +98,7 @@ const railGuide = (plane: NumberPlane, pin: Vec2, end: Vec2): DashedLine =>
   new DashedLine({
     start: point(plane, pin),
     end: point(plane, end),
-    color: PALETTE.yellow,
+    color: theme().palette.yellow,
     dashLength: 0.1,
   });
 
@@ -122,6 +128,9 @@ const createPolygon = (vertices: Vector3Tuple[], color: string): Polygon =>
   new Polygon({ vertices, color, fillOpacity: 0.5 });
 
 export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => {
+  const frame = resolveFrame(spec.frame);
+  const range = spec.range ?? frame.xRange;
+  const snapGrid = spec.snapGrid ?? GRID;
   const target: PolygonCorners = spec.vertices.map((vertex) =>
     vertex.kind === 'fixed' ? vertex.at : vertex.target,
   );
@@ -149,6 +158,7 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
     build: async (ctx, container, epoch) => {
       const token = epoch.begin();
       const setup = await createVectorPlaneScene(container, epoch, token, {
+        frame,
         includeTicks: false,
         includeAxisLabels: false,
       });
@@ -160,8 +170,8 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
       const railGuides = spec.vertices.flatMap((vertex) =>
         vertex.kind === 'draggable' && vertex.pin
           ? [
-              railGuide(plane, vertex.pin, [RANGE, vertex.pin[1]]),
-              railGuide(plane, vertex.pin, [vertex.pin[0], RANGE]),
+              railGuide(plane, vertex.pin, [range, vertex.pin[1]]),
+              railGuide(plane, vertex.pin, [vertex.pin[0], range]),
             ]
           : [],
       );
@@ -171,7 +181,7 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
         const dot = new Dot({
           point: point(plane, start),
           radius: dotRadius,
-          color: PALETTE.vector,
+          color: theme().palette.vector,
           fillOpacity: 1,
         });
         addGrabForgiveness(dot, dotRadius, DRAG_FORGIVENESS);
@@ -183,10 +193,10 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
           : { kind: 'draggable', spec: vertex, dot: createCorner(vertex.start) },
       );
 
-      ctx.polygon = createPolygon(polygonPoints(ctx), PALETTE.vector);
+      ctx.polygon = createPolygon(polygonPoints(ctx), theme().palette.vector);
       ctx.answerPolygon = createPolygon(
         target.map((corner) => point(plane, corner)),
-        PALETTE.correct,
+        theme().palette.correct,
       );
       scene.add(ctx.polygon, ...railGuides);
 
@@ -221,8 +231,8 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
       /** A pinned corner tracks the nearer of its two rails; a free one goes where dropped. */
       const constrainCorner = (dot: Dot, vertex: DraggableVertexSpec, snap: boolean): void => {
         const [gx, gy] = gridPoint(plane, dotPoint(dot));
-        const [cx, cy] = snap ? snapPoint(gx, gy, { grid: GRID, range: RANGE }) : [gx, gy];
-        const placed = vertex.pin ? projectToRail(vertex.pin, [cx, cy], RANGE) : [cx, cy];
+        const [cx, cy] = snap ? snapPoint(gx, gy, { grid: snapGrid, range }) : [gx, gy];
+        const placed = vertex.pin ? projectToRail(vertex.pin, [cx, cy], range) : [cx, cy];
         dot.moveTo(point(plane, [placed[0], placed[1]]));
       };
 
@@ -231,8 +241,8 @@ export const createPolygonDragScene = (spec: PolygonDragSpec): QuestionMount => 
         const { dot } = vertex;
         return [
           makeDraggable(dot, scene, {
-            constrainX: [-RANGE, RANGE],
-            constrainY: [-RANGE, RANGE],
+            constrainX: [-range, range],
+            constrainY: [-range, range],
             onDrag: () => {
               constrainCorner(dot, vertex.spec, false);
               renderPolygon();
