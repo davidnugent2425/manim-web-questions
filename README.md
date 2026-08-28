@@ -96,12 +96,14 @@ npm pack --dry-run
 http://localhost:8080 for interactive poking.
 
 CI runs all of these on every push. Publishing is manual and maintainer-only, never CI:
-dev prereleases (`0.1.0-dev.N`) go out with `npm publish --tag dev` so nothing lands on
+dev prereleases (`0.1.0-dev.N`) go out with `pnpm publish --tag dev` so nothing lands on
 `latest`, and every publish goes to the user-scoped `@davidnugent2425/manim-web-questions`
 (the unscoped name is deliberately unclaimed). `publishConfig.access: "public"` is set,
-so no extra flags are needed. Run `pnpm build` first: `prepack` also rebuilds `dist/`,
-but npm skips lifecycle scripts when `ignore-scripts` is enabled, and a stale or missing
-`dist/` publishes silently — check the tarball listing for `dist/` before confirming.
+so no extra flags are needed. Prefer `pnpm publish` over `npm publish`: it runs the
+`prepack` build itself and refuses to publish from a dirty working tree, whereas npm
+skips lifecycle scripts when `ignore-scripts` is enabled and would silently ship a stale
+or missing `dist/`. Either way, check the tarball listing (`--dry-run` first) includes
+`dist/` before confirming.
 
 ## Supply chain
 
