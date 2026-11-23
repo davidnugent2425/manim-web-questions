@@ -56,6 +56,8 @@ jobs:
     needs: [verify-release, ci]
     runs-on: ubuntu-latest
     environment: npm
+    env:
+      MIN_NPM: 11.15.0
     permissions:
       contents: read
       id-token: write
@@ -76,8 +78,6 @@ jobs:
           package-manager-cache: false
 
       - name: Require npm >= ${{ env.MIN_NPM }} (staged publishing)
-        env:
-          MIN_NPM: 11.15.0
         run: printf '%s\n%s\n' "$MIN_NPM" "$(npm --version)" | sort -V -C
 
       - name: Install dependencies (frozen lockfile)
