@@ -1,6 +1,6 @@
 {
   "name": "@davidnugent2425/manim-web-questions",
-  "version": "0.1.0-dev.3",
+  "version": "0.1.0-dev.4",
   "description": "Graded interactive manim-web scenes: a framework-agnostic mount/grade contract, reusable scene families, and an interaction kit",
   "keywords": [
     "manim",
