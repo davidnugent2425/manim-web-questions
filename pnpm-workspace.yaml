@@ -5,6 +5,10 @@
 # = 1 day; we raise it explicitly.) Guards against newly-published / tampered versions.
 minimumReleaseAge: 10080
 
+# manim-web declares vue and react as optional peers; this package uses neither of
+# them, so keep them out of the tree rather than auto-installing (and auditing) them.
+autoInstallPeers: false
+
 # Defense-in-depth: refuse to install a version whose trust evidence is a downgrade
 # versus an earlier-published version (guards against package take-over).
 trustPolicy: no-downgrade

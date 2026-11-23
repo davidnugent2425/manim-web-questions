@@ -17,7 +17,7 @@ Development prereleases are published under the `dev` dist-tag (there is no `lat
 npm install @davidnugent2425/manim-web-questions@dev
 ```
 
-Node 20 or newer. The published artifact is `dist/` (ESM plus type declarations), so any
+Node 22 or newer. The published artifact is `dist/` (ESM plus type declarations), so any
 bundler that understands ESM works.
 
 ## Use it
