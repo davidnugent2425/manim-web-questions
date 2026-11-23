@@ -2,8 +2,8 @@
 // to the tip, each with its component value beside it. MathTex renders async, so the
 // labels pop in shortly after and are dropped if the scene was torn down meanwhile.
 import { DashedLine, type NumberPlane, type Scene, type Vector3Tuple } from 'manim-web';
-import { renderMathTex } from './mathtex';
-import { theme } from './theme';
+import { renderMathTex } from './mathtex.js';
+import { theme } from './theme.js';
 
 /** Clearance between a component label and its dashed guide. */
 const COMP_BUFF = 0.25;

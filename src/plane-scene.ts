@@ -8,9 +8,9 @@
 // Returns null when the epoch is superseded mid-await (a newer reset/dispose/switch owns
 // the scene).
 import { MathTex, NumberPlane, Scene } from 'manim-web';
-import type { BuildEpoch } from './epoch';
-import { frameMetrics, resolveFrame, type FrameConfig } from './frame';
-import { createAxisLabels, createNumberPlane, integerRange } from './plane';
+import type { BuildEpoch } from './epoch.js';
+import { frameMetrics, resolveFrame, type FrameConfig } from './frame.js';
+import { createAxisLabels, createNumberPlane, integerRange } from './plane.js';
 
 export interface VectorPlaneScene {
   scene: Scene;

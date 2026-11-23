@@ -2,7 +2,7 @@
  * A pointer within the threshold of the pin's height stays horizontal; otherwise it switches
  * to the vertical rail.
  */
-import type { Vec2 } from './matrix2';
+import type { Vec2 } from './matrix2.js';
 
 const RAIL_SWITCH_THRESHOLD = 0.5;
 

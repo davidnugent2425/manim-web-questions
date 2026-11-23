@@ -24,5 +24,6 @@
     "vite.config.ts",
     "vite.e2e.config.ts",
     "playwright.config.ts"
-  ]
+  ],
+  "exclude": ["tests/nodenext"]
 }

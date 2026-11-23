@@ -1,5 +1,5 @@
 import { MathTex, NumberPlane, type NumberPlaneOptions } from 'manim-web';
-import { theme } from './theme';
+import { theme } from './theme.js';
 
 export interface PlaneConfig {
   /** Visible axis ranges with a unit-1 step, e.g. [-6, 6, 1]. */

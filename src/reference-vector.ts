@@ -5,10 +5,10 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { createArrow } from './arrow';
-import type { Vec2 } from './matrix2';
-import { renderMathTex } from './mathtex';
-import { theme, type ArrowStyle } from './theme';
+import { createArrow } from './arrow.js';
+import type { Vec2 } from './matrix2.js';
+import { renderMathTex } from './mathtex.js';
+import { theme, type ArrowStyle } from './theme.js';
 
 export const REFERENCE_LABEL_OFFSET: Vec2 = [0.4, -0.9];
 export const DRAGGED_VECTOR_LABEL_OFFSET: Vec2 = [-0.8, 0.8];

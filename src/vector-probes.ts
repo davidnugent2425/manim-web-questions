@@ -3,7 +3,7 @@
 // these probes are the vector-specific surface browser e2e consumes via the dev-only
 // `window.__test` hook.
 import type { NumberPlane, Scene } from 'manim-web';
-import { sceneWorldToScreen } from './coords';
+import { sceneWorldToScreen } from './coords.js';
 
 /** Best-effort color reader used by the dev hooks (getColor() or a raw _color). */
 export const colorOf = (m: unknown): unknown => {
