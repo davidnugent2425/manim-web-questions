@@ -17,8 +17,8 @@ Development prereleases are published under the `dev` dist-tag (there is no `lat
 npm install @davidnugent2425/manim-web-questions@dev
 ```
 
-Node 22 or newer. The published artifact is `dist/` (ESM plus type declarations), so any
-bundler that understands ESM works.
+Node 22 or newer (Node 20 reached end of life in April 2026). The published artifact is
+`dist/` (ESM plus type declarations), so any bundler that understands ESM works.
 
 ## Use it
 
@@ -78,8 +78,8 @@ pnpm dev            # plain HTML page mounting the fixture scenes, http://localh
 ```
 
 `pnpm test:e2e` runs the browser suite in Chromium, see [e2e/README.md](e2e/README.md).
-Dependency installs go through a 7-day release-age gate and a no-downgrade trust policy, set
-in `pnpm-workspace.yaml`. CI runs everything above on every push. Publishing is manual and
+Dependency installs go through a 7-day release-age gate and a no-downgrade trust policy, and
+skip auto-installing optional peers, all set in `pnpm-workspace.yaml`. CI runs everything above on every push. Publishing is manual and
 maintainer-only, never CI, see [RELEASING.md](RELEASING.md).
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules of the road for new scenes, and
