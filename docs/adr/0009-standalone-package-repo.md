@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. The publishing decision is superseded by
+[ADR-0011](0011-publish-from-github-releases.md).
 
 ## Context
 
