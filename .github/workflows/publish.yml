@@ -8,10 +8,10 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  verify-release:
     runs-on: ubuntu-latest
     outputs:
-      dist-tag: ${{ steps.release.outputs.dist-tag }}
+      dist-tag: ${{ steps.verify.outputs.dist-tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
         with:
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the release matches package.json and main
-        id: release
+        id: verify
         env:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
@@ -33,6 +33,10 @@ jobs:
             [ "$PRERELEASE" = "true" ] || { echo "::error::$version is a prerelease version; mark the GitHub Release as a prerelease"; exit 1; }
             prerelease_id=${version#*-}
             dist_tag=${prerelease_id%%.*}
+            if ! [[ "$dist_tag" =~ ^[a-z][a-z0-9-]*$ ]]; then
+              echo "::error::Prerelease identifier '$dist_tag' cannot be an npm dist-tag; start the prerelease with a word, e.g. $version → ${version%%-*}-dev.0"
+              exit 1
+            fi
           else
             [ "$PRERELEASE" = "false" ] || { echo "::error::$version is not a prerelease version; untick prerelease on the GitHub Release"; exit 1; }
             dist_tag=latest
@@ -45,11 +49,11 @@ jobs:
           echo "dist-tag=$dist_tag" >> "$GITHUB_OUTPUT"
 
   ci:
-    needs: check
+    needs: verify-release
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: [check, ci]
+    needs: [verify-release, ci]
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -60,10 +64,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # pnpm version comes from package.json `packageManager`.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (node24)
-        with:
-          version: 11.23.0
 
+      # Node 24 bundles npm >= 11.5.1, which trusted publishing needs (Node 22's npm is older).
       # No dependency cache in the publish job, so a poisoned cache cannot reach the tarball.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
         with:
@@ -79,5 +83,5 @@ jobs:
 
       - name: Publish (trusted publishing, provenance attached automatically)
         env:
-          DIST_TAG: ${{ needs.check.outputs.dist-tag }}
+          DIST_TAG: ${{ needs.verify-release.outputs.dist-tag }}
         run: npm publish --tag "$DIST_TAG"

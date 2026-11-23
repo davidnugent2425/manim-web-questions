@@ -44,7 +44,8 @@ next version.
   environment `npm`. npm does not validate these on save, so a mistake only surfaces as an
   authentication error on the first publish.
 - **GitHub:** under Settings → Environments, create `npm` with the maintainer as a required
-  reviewer, and optionally limit it to `v*` tags.
+  reviewer, and optionally limit it to `v*` tags. Leave "Prevent self-review" off, since
+  the maintainer both creates and approves the release.
 - **After the first trusted publish:** set the package's publishing access to "Require
   two-factor authentication and disallow tokens", so the workflow is the only way left to
   publish.
