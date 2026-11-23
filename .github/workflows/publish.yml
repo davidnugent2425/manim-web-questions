@@ -1,0 +1,87 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-latest
+    outputs:
+      dist-tag: ${{ steps.verify.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the release matches package.json and main
+        id: verify
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag $TAG does not match package.json version v$version"
+            exit 1
+          fi
+          if [[ "$version" == *-* ]]; then
+            [ "$PRERELEASE" = "true" ] || { echo "::error::$version is a prerelease version; mark the GitHub Release as a prerelease"; exit 1; }
+            prerelease_id=${version#*-}
+            dist_tag=${prerelease_id%%.*}
+            if ! [[ "$dist_tag" =~ ^[a-z][a-z0-9-]*$ ]] || [ "$dist_tag" = latest ]; then
+              echo "::error::Prerelease identifier '$dist_tag' cannot be an npm dist-tag; start the prerelease with a word, e.g. $version → ${version%%-*}-dev.0"
+              exit 1
+            fi
+          else
+            [ "$PRERELEASE" = "false" ] || { echo "::error::$version is not a prerelease version; untick prerelease on the GitHub Release"; exit 1; }
+            dist_tag=latest
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG points at a commit that is not on main"
+            exit 1
+          fi
+          echo "Publishing $version under the '$dist_tag' dist-tag"
+          echo "dist-tag=$dist_tag" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: verify-release
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [verify-release, ci]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from package.json `packageManager`.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (node24)
+
+      # Node 24 bundles npm >= 11.5.1, which trusted publishing needs (Node 22's npm is older).
+      # No dependency cache in the publish job, so a poisoned cache cannot reach the tarball.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Require npm >= 11.5.1 (trusted publishing)
+        run: printf '11.5.1\n%s\n' "$(npm --version)" | sort -V -C
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish (trusted publishing, provenance attached automatically)
+        env:
+          DIST_TAG: ${{ needs.verify-release.outputs.dist-tag }}
+        run: npm publish --tag "$DIST_TAG"
