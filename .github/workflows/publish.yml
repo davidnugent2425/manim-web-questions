@@ -33,7 +33,7 @@ jobs:
             [ "$PRERELEASE" = "true" ] || { echo "::error::$version is a prerelease version; mark the GitHub Release as a prerelease"; exit 1; }
             prerelease_id=${version#*-}
             dist_tag=${prerelease_id%%.*}
-            if ! [[ "$dist_tag" =~ ^[a-z][a-z0-9-]*$ ]]; then
+            if ! [[ "$dist_tag" =~ ^[a-z][a-z0-9-]*$ ]] || [ "$dist_tag" = latest ]; then
               echo "::error::Prerelease identifier '$dist_tag' cannot be an npm dist-tag; start the prerelease with a word, e.g. $version → ${version%%-*}-dev.0"
               exit 1
             fi
