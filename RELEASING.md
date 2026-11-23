@@ -1,6 +1,6 @@
 # Releasing
 
-Publishing is maintainer-only and happens in exactly one place: the `Publish` workflow
+Publishing is maintainer-only and must only happen in one place: the `Publish` workflow
 (`.github/workflows/publish.yml`), started by publishing a GitHub Release. The maintainer
 approves each release twice: on GitHub before the workflow stages it on npm, and on npm
 (with 2FA) before the staged version goes live. It authenticates with
@@ -40,7 +40,9 @@ unscoped name stays deliberately unclaimed.
 
 A failed or rejected workflow run stages nothing: fix the cause and re-run the workflow.
 A staged version that should not go out is removed with `npm stage reject <stage-id>`,
-which must also happen before the same version can be staged again. A published version
+which must also happen before the same version can be staged again, including re-running
+a workflow that already staged it. A staged version's dist-tag cannot be changed, so a
+wrong tag also means reject and re-stage. A published version
 number can never be reused, so a bad release is fixed by releasing the next version.
 
 ## One-time setup

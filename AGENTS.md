@@ -53,9 +53,9 @@ its terms.
 
 ## Publishing
 
-Publishing is maintainer-only: the maintainer publishes a GitHub Release, approves the
-`Publish` workflow, then approves the version it stages on npm (see `RELEASING.md`).
-Never run `npm publish` locally or from any other automation. All publishes go to the
+Publishing is maintainer-only and goes through the `Publish` workflow and the
+maintainer's approvals (see `RELEASING.md`). Only that workflow stages versions: never
+run `npm publish` or `npm stage publish` locally or from any other automation. All publishes go to the
 user-scoped `@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
 
 ## Docs layout

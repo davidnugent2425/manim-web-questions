@@ -3,6 +3,7 @@
 ## Status
 
 Accepted. Supersedes the "manual and local, never CI" publishing decision in ADR-0009.
+Amended before the first release to stage versions on npm for a second approval.
 
 ## Context
 
