@@ -1,9 +1,14 @@
-# pnpm supply-chain policies (single-package repo; no workspace globs).
+# pnpm install policies (single-package repo; no workspace globs).
 
 # Minimum age (in minutes) a dependency version must have been published before pnpm
 # is allowed to install it. 10080 min = 7 days. (pnpm 11's built-in floor is 1440 min
 # = 1 day; we raise it explicitly.) Guards against newly-published / tampered versions.
 minimumReleaseAge: 10080
+
+# manim-web declares vue and react as optional peers; this package uses neither of
+# them, so keep them out of the tree rather than auto-installing them and pulling their
+# advisories into `pnpm audit`.
+autoInstallPeers: false
 
 # Defense-in-depth: refuse to install a version whose trust evidence is a downgrade
 # versus an earlier-published version (guards against package take-over).
