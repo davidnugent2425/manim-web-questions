@@ -1,5 +1,5 @@
 import { Arrow, type ArrowOptions, type Vector3Tuple } from 'manim-web';
-import { theme, type ArrowStyle } from './theme';
+import { theme, type ArrowStyle } from './theme.js';
 
 /** Create an arrow from `start` to `end` with the active theme's geometry and color. */
 export const createArrow = (

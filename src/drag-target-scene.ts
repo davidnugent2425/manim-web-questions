@@ -17,19 +17,19 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { theme } from './theme';
-import { addGrabForgiveness } from './grab';
-import { createArrow, retargetArrow } from './arrow';
-import type { Point2 } from './coords';
-import { renderMathTex } from './mathtex';
-import { snapPoint } from './snapping';
-import { withinMargin } from './grade';
-import { consumeOrRedden, migrateLabel } from './answer-reveal';
-import type { GradeResult, QuestionMount } from './question';
-import { createInteractiveScene, type SceneCtx } from './interactive-scene';
-import { vectorProbes } from './vector-probes';
-import { createVectorPlaneScene } from './plane-scene';
-import { resolveFrame, type FrameConfig } from './frame';
+import { theme } from './theme.js';
+import { addGrabForgiveness } from './grab.js';
+import { createArrow, retargetArrow } from './arrow.js';
+import type { Point2 } from './coords.js';
+import { renderMathTex } from './mathtex.js';
+import { snapPoint } from './snapping.js';
+import { withinMargin } from './grade.js';
+import { consumeOrRedden, migrateLabel } from './answer-reveal.js';
+import type { GradeResult, QuestionMount } from './question.js';
+import { createInteractiveScene, type SceneCtx } from './interactive-scene.js';
+import { vectorProbes } from './vector-probes.js';
+import { createVectorPlaneScene } from './plane-scene.js';
+import { resolveFrame, type FrameConfig } from './frame.js';
 
 export const GRID = 0.5; // default snap grid step
 export const DOT_MARGIN = 0.17; // dot sized to the on-screen width of 0.17 grid units

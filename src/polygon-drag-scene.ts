@@ -15,19 +15,19 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { addGrabForgiveness } from './grab';
-import { createInteractiveScene, type SceneCtx } from './interactive-scene';
-import { consumeOrRedden } from './answer-reveal';
-import { createReferenceVector, type ReferenceVector } from './reference-vector';
-import type { GradeResult, QuestionMount } from './question';
-import { projectToRail } from './rails';
-import { createVectorPlaneScene } from './plane-scene';
-import { resolveFrame, type FrameConfig } from './frame';
-import { snapPoint } from './snapping';
-import { theme } from './theme';
-import type { Vec2 } from './matrix2';
-import { isAtTarget } from './target';
-import { vectorProbes } from './vector-probes';
+import { addGrabForgiveness } from './grab.js';
+import { createInteractiveScene, type SceneCtx } from './interactive-scene.js';
+import { consumeOrRedden } from './answer-reveal.js';
+import { createReferenceVector, type ReferenceVector } from './reference-vector.js';
+import type { GradeResult, QuestionMount } from './question.js';
+import { projectToRail } from './rails.js';
+import { createVectorPlaneScene } from './plane-scene.js';
+import { resolveFrame, type FrameConfig } from './frame.js';
+import { snapPoint } from './snapping.js';
+import { theme } from './theme.js';
+import type { Vec2 } from './matrix2.js';
+import { isAtTarget } from './target.js';
+import { vectorProbes } from './vector-probes.js';
 
 /** The polygon's corners in drawing order, in grid units. */
 export type PolygonCorners = readonly Vec2[];

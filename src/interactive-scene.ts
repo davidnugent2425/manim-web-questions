@@ -7,9 +7,9 @@
 // that; a scene supplies only its per-question build / grade / optional teardown extras /
 // dev probes. Behavior is identical to the previous inline scaffold; the e2e parity suite
 // is the contract.
-import { createBuildEpoch, type BuildEpoch } from './epoch';
-import { createStateMachine } from './state';
-import type { GradeResult, QuestionMount, SceneApi, SceneState } from './question';
+import { createBuildEpoch, type BuildEpoch } from './epoch.js';
+import { createStateMachine } from './state.js';
+import type { GradeResult, QuestionMount, SceneApi, SceneState } from './question.js';
 
 /** The small slice of a scene context the factory touches (scene + dragger disposal). */
 export interface SceneCtx {

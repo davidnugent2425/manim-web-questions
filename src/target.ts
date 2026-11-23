@@ -1,6 +1,6 @@
 // Pure per-corner target matching for interactive answers.
-import type { Vec2 } from './matrix2';
-import { withinMargin } from './grade';
+import type { Vec2 } from './matrix2.js';
+import { withinMargin } from './grade.js';
 
 export const isAtTarget = (
   corners: readonly Vec2[],

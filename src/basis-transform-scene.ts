@@ -24,17 +24,17 @@ import {
   type Scene,
   type Vector3Tuple,
 } from 'manim-web';
-import { theme } from './theme';
-import { createArrow, retargetArrow } from './arrow';
-import { addGrabForgiveness } from './grab';
-import { createInteractiveScene, type SceneCtx } from './interactive-scene';
-import { sceneWorldToScreen } from './coords';
-import { frameMetrics, resolveFrame, type FrameConfig } from './frame';
-import { createNumberPlane } from './plane';
-import { createFrameAxisLabels, createFramedScene } from './plane-scene';
-import { renderMathTex } from './mathtex';
-import { withinMargin } from './grade';
-import { consumeOrRedden, migrateLabel } from './answer-reveal';
+import { theme } from './theme.js';
+import { createArrow, retargetArrow } from './arrow.js';
+import { addGrabForgiveness } from './grab.js';
+import { createInteractiveScene, type SceneCtx } from './interactive-scene.js';
+import { sceneWorldToScreen } from './coords.js';
+import { frameMetrics, resolveFrame, type FrameConfig } from './frame.js';
+import { createNumberPlane } from './plane.js';
+import { createFrameAxisLabels, createFramedScene } from './plane-scene.js';
+import { renderMathTex } from './mathtex.js';
+import { withinMargin } from './grade.js';
+import { consumeOrRedden, migrateLabel } from './answer-reveal.js';
 import {
   applyMatrix,
   basisOf,
@@ -42,10 +42,10 @@ import {
   matrixFromBasis,
   type Matrix2,
   type Vec2,
-} from './matrix2';
-import { snapCoord } from './snapping';
-import type { GradeResult, QuestionMount } from './question';
-import { colorOf } from './vector-probes';
+} from './matrix2.js';
+import { snapCoord } from './snapping.js';
+import type { GradeResult, QuestionMount } from './question.js';
+import { colorOf } from './vector-probes.js';
 
 /** Drops snap to whole grid units: a transformation is read off where the basis vectors
  * land, and these questions' answers are whole-number matrices. */

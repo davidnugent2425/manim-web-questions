@@ -38,6 +38,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: NodeNext consumer typecheck (built types)
+        run: pnpm test:types
+
       - name: Install Playwright Chromium (+ system deps)
         run: pnpm exec playwright install --with-deps chromium
 

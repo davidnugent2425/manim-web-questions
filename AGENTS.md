@@ -4,6 +4,8 @@
 
 - `pnpm install` — install dependencies (pnpm; supply-chain age gate is active)
 - `pnpm build` — library build (`dist/index.js` + `dist/types/`)
+- `pnpm test:types` — typechecks a NodeNext consumer against the built `dist/types/`
+  (run after `pnpm build`)
 - `pnpm dev` — e2e harness dev server on http://localhost:8080
 - `pnpm test` — unit tests (Vitest)
 - `pnpm test:e2e` — Playwright browser tests against the harness (requires installed
@@ -11,8 +13,8 @@
 - `pnpm typecheck` / `pnpm lint` / `pnpm format` / `pnpm format:check`
 - `npm pack --dry-run` — inspect the publishable tarball
 
-CI runs typecheck, lint, `format:check`, unit tests, build, the browser e2e suite, and
-the pack dry-run on every push.
+CI runs typecheck, lint, `format:check`, unit tests, build, the NodeNext consumer
+typecheck, the browser e2e suite, and the pack dry-run on every push.
 
 ## Development flow (tests-first)
 

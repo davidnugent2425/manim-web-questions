@@ -74,6 +74,7 @@ lesson list, and one of its questions running a scene from here:
 pnpm install
 pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
 pnpm build
+pnpm test:types     # typechecks the built types as a NodeNext consumer would
 pnpm dev            # plain HTML page mounting the fixture scenes, http://localhost:8080
 ```
 
