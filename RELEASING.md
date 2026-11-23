@@ -1,8 +1,9 @@
 # Releasing
 
 Publishing is maintainer-only and happens in exactly one place: the `Publish` workflow
-(`.github/workflows/publish.yml`), started by publishing a GitHub Release and approved by
-the maintainer before anything reaches npm. It authenticates with
+(`.github/workflows/publish.yml`), started by publishing a GitHub Release. The maintainer
+approves each release twice: on GitHub before the workflow stages it on npm, and on npm
+(with 2FA) before the staged version goes live. It authenticates with
 [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token
 exists anywhere, and every version carries a provenance attestation linking it to the
 commit and workflow run that built it.
@@ -29,23 +30,30 @@ unscoped name stays deliberately unclaimed.
 3. The `Publish` workflow checks that the tag is `v` plus the `package.json` version, that
    the release's prerelease flag matches the version, and that the commit is on `main`. It
    then runs the full CI suite and waits for approval on the `npm` environment.
-4. Approve it from the workflow run's **Review deployments** button. The workflow
-   publishes prereleases under the dist-tag named by their first prerelease identifier
-   (`0.1.0-dev.3` goes to `dev`) and plain versions under `latest`.
+4. Approve it from the workflow run's **Review deployments** button. The workflow then
+   [stages](https://docs.npmjs.com/staged-publishing) the version on npm: prereleases
+   under the dist-tag named by their first prerelease identifier (`0.1.0-dev.3` goes to
+   `dev`) and plain versions under `latest`.
+5. Approve the staged version on npmjs.com (the **Staged Packages** tab) or with
+   `npm stage list` then `npm stage approve <stage-id>`. Both prompt for 2FA. Only then
+   is the version public.
 
-A failed or rejected run publishes nothing: fix the cause and re-run the workflow. A
-published version number can never be reused, so a bad release is fixed by releasing the
-next version.
+A failed or rejected workflow run stages nothing: fix the cause and re-run the workflow.
+A staged version that should not go out is removed with `npm stage reject <stage-id>`,
+which must also happen before the same version can be staged again. A published version
+number can never be reused, so a bad release is fixed by releasing the next version.
 
 ## One-time setup
 
 - **npm:** on the package's settings page, add a trusted publisher for GitHub Actions with
   user `davidnugent2425`, repository `manim-web-questions`, workflow `publish.yml`, and
-  environment `npm`. npm does not validate these on save, so a mistake only surfaces as an
-  authentication error on the first publish.
+  environment `npm`. Leave both "allowed actions" (`npm publish` and `npm dist-tag`)
+  unticked, so the workflow can only stage. npm does not validate these on save, so a
+  mistake only surfaces as an authentication error on the first release.
 - **GitHub:** under Settings → Environments, create `npm` with the maintainer as a required
   reviewer, and optionally limit it to `v*` tags. Leave "Prevent self-review" off, since
   the maintainer both creates and approves the release.
-- **After the first trusted publish:** set the package's publishing access to "Require
-  two-factor authentication and disallow tokens", so the workflow is the only way left to
-  publish.
+- **npm publishing access:** set it to "Require two-factor authentication and disallow
+  tokens". Trusted publishing is unaffected, and no token can publish. An interactive
+  `npm publish` with 2FA still works, so not publishing locally stays a rule rather than
+  something npm enforces.

@@ -53,10 +53,10 @@ its terms.
 
 ## Publishing
 
-Publishing is maintainer-only: the maintainer publishes a GitHub Release and approves the
-`Publish` workflow (see `RELEASING.md`). Never run `npm publish` locally or from any
-other automation. All publishes go to the user-scoped
-`@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
+Publishing is maintainer-only: the maintainer publishes a GitHub Release, approves the
+`Publish` workflow, then approves the version it stages on npm (see `RELEASING.md`).
+Never run `npm publish` locally or from any other automation. All publishes go to the
+user-scoped `@davidnugent2425/manim-web-questions`; the unscoped name stays unclaimed.
 
 ## Docs layout
 
