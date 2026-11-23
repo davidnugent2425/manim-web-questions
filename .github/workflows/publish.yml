@@ -45,7 +45,7 @@ jobs:
             echo "::error::$TAG points at a commit that is not on main"
             exit 1
           fi
-          echo "Publishing $version under the '$dist_tag' dist-tag"
+          echo "Staging $version under the '$dist_tag' dist-tag"
           echo "dist-tag=$dist_tag" >> "$GITHUB_OUTPUT"
 
   ci:
@@ -56,6 +56,8 @@ jobs:
     needs: [verify-release, ci]
     runs-on: ubuntu-latest
     environment: npm
+    env:
+      MIN_NPM: 11.15.0
     permissions:
       contents: read
       id-token: write
@@ -67,7 +69,7 @@ jobs:
       # pnpm version comes from package.json `packageManager`.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (node24)
 
-      # Node 24 bundles npm >= 11.5.1, which trusted publishing needs (Node 22's npm is older).
+      # Current Node 24 releases bundle an npm new enough for staged publishing.
       # No dependency cache in the publish job, so a poisoned cache cannot reach the tarball.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
         with:
@@ -75,13 +77,14 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
-      - name: Require npm >= 11.5.1 (trusted publishing)
-        run: printf '11.5.1\n%s\n' "$(npm --version)" | sort -V -C
+      - name: Require npm >= ${{ env.MIN_NPM }} (staged publishing)
+        run: printf '%s\n%s\n' "$MIN_NPM" "$(npm --version)" | sort -V -C
 
       - name: Install dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: Publish (trusted publishing, provenance attached automatically)
+      # Staged only; see RELEASING.md for the approval on npm. Provenance is automatic.
+      - name: Stage on npm (trusted publishing)
         env:
           DIST_TAG: ${{ needs.verify-release.outputs.dist-tag }}
-        run: npm publish --tag "$DIST_TAG"
+        run: npm stage publish --tag "$DIST_TAG"
