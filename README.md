@@ -7,15 +7,12 @@ the only runtime dependency is `manim-web`.
 
 ## Install
 
-> Not on the public registry yet. Once it lands the install line becomes
-> `npm install <FINAL_NPM_PACKAGE_NAME>` and the package page will live at
-> `https://www.npmjs.com/package/<FINAL_NPM_PACKAGE_NAME>`.
-
-Development prereleases are published under the `dev` dist-tag (there is no `latest` yet):
-
 ```bash
-npm install @davidnugent2425/manim-web-questions@dev
+npm install @davidnugent2425/manim-web-questions
 ```
+
+Development prereleases are published under the `dev` dist-tag
+(`npm install @davidnugent2425/manim-web-questions@dev`).
 
 Node 22 or newer (Node 20 reached end of life in April 2026). The published artifact is
 `dist/` (ESM plus type declarations), so any bundler that understands ESM works.

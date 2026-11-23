@@ -24,7 +24,8 @@ unscoped name stays deliberately unclaimed.
    version has a prerelease suffix:
 
    ```bash
-   gh release create v0.1.0-dev.3 --target main --prerelease --generate-notes
+   gh release create v0.1.0 --target main --generate-notes
+   gh release create v0.1.1-dev.0 --target main --prerelease --generate-notes
    ```
 
 3. The `Publish` workflow checks that the tag is `v` plus the `package.json` version, that
