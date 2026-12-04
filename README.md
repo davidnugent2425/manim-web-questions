@@ -57,11 +57,11 @@ package-wide theme that defaults to the familiar 3b1b look.
 
 [**Scene families, options and the interaction kit**](src/README.md) covers all of that in
 detail, including a plain-HTML host and a Vue host you can copy. One graded scene from each
-family, answered correctly:
+family, dragged and graded:
 
-| Drag a vector onto a target                                                                                               | Drag î and ĵ to span an area                                                                                        | Drag a polygon's corner                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| ![A vector dragged from the origin to its target, labelled with the column vector (-3, -3)](docs/images/drag-target.webp) | ![The basis vectors v and w dragged to span a shaded parallelogram over numbered axes](docs/images/basis-span.webp) | ![A shaded parallelogram completed by dragging its free corner, between vectors v and w](docs/images/polygon-free.webp) |
+| Drag a vector onto a target                                                                                                       | Drag î and ĵ to transform the plane                                                                                            | Drag a polygon's corner                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A cursor drags a vector around the plane until it snaps onto its target (-3, -3) and turns green](docs/images/drag-target.webp) | ![A cursor drags î and then ĵ, and the grid warps live with them until the matrix is graded](docs/images/basis-transform.webp) | ![A cursor drags the free corner of a polygon between vectors v and w until the parallelogram is graded](docs/images/polygon-free.webp) |
 
 ## Develop
 
