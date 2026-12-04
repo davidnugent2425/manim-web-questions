@@ -77,7 +77,8 @@ pnpm dev            # plain HTML page mounting the fixture scenes, http://localh
 
 `pnpm test:e2e` runs the browser suite in Chromium, see [e2e/README.md](e2e/README.md).
 Dependency installs go through a 7-day release-age gate and a no-downgrade trust policy, and
-skip auto-installing optional peers, all set in `pnpm-workspace.yaml`. CI runs everything above on every push. Publishing is maintainer-only, see
+skip auto-installing optional peers, all set in `pnpm-workspace.yaml`. A daily `pnpm audit` opens a
+`dependency-alert` issue for any high or critical advisory. CI runs everything above on every push. Publishing is maintainer-only, see
 [RELEASING.md](RELEASING.md).
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules of the road for new scenes, and

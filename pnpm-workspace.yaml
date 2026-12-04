@@ -31,3 +31,16 @@ overrides:
   '@typia/interface': 12.1.1
   '@typia/transform': 12.1.1
   '@typia/utils': 12.1.1
+
+auditConfig:
+  ignoreGhsas:
+    # Temporary: cross-spawn's command injection (critical, Windows only, when spawning batch
+    # files) is fixed only in 7.1.0, which minimumReleaseAge holds back until
+    # 2026-12-05T18:49Z. cross-spawn reaches this repo only through ESLint, a dev tool that
+    # never runs on Windows here, and is not in the published package. After that date,
+    # override it to the newest mature 7.1.x and remove this entry.
+    # https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+    - GHSA-ghv9-86vm-4v8m
+    # Temporary, the same way: cross-spawn's argument injection on Windows (high) is also fixed
+    # only in 7.1.0. Remove it with the entry above. https://github.com/advisories/GHSA-m6qr-m48x-3xhh
+    - GHSA-m6qr-m48x-3xhh
