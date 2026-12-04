@@ -81,8 +81,3 @@ Publishing is maintainer-only, see [RELEASING.md](RELEASING.md).
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules of the road for new scenes, and
 [CONTEXT.md](CONTEXT.md) holds the shared vocabulary.
-
-## Provenance
-
-Extracted from the quiz app where the layer grew question by question. This repository
-keeps that full git history, so `git log` and `git blame` reach back through the extraction.
