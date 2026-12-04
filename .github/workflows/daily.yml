@@ -1,0 +1,60 @@
+name: Daily
+
+# Every day, whether or not main changed: a high or critical advisory from `pnpm audit` opens or
+# comments on the open `dependency-alert` issue. Scheduled runs use main's copy of this file.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from package.json `packageManager`. The audit reads only the lockfile,
+      # so nothing is installed.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (node24)
+
+      # No dependency cache: nothing is installed, and this job can write issues.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      # The JSON report tells findings apart from a failed audit, which fails this step instead.
+      # Count the listed advisories, not `.metadata.vulnerabilities`: the metadata still counts
+      # the advisories `auditConfig.ignoreGhsas` in pnpm-workspace.yaml ignores.
+      - name: Audit (high or critical)
+        id: audit
+        run: |
+          pnpm audit --json > /tmp/audit.json || true
+          found=$(jq -e '[.advisories[] | select(.severity == "high" or .severity == "critical")] | length' /tmp/audit.json)
+          echo "High or critical advisories: $found"
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+
+      - name: Open or comment on the dependency-alert issue
+        if: steps.audit.outputs.found != '0'
+        run: |
+          {
+            echo "The daily \`pnpm audit\` found high or critical advisories in [run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID):"
+            echo
+            echo '```'
+            pnpm audit --audit-level high || true
+            echo '```'
+          } > /tmp/body.md
+          issue=$(gh issue list --label dependency-alert --state open --json number --jq '.[0].number')
+          if [ -n "$issue" ]; then gh issue comment "$issue" --body-file /tmp/body.md
+          else gh issue create --label dependency-alert --title 'High or critical dependency advisory' --body-file /tmp/body.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -11,10 +11,14 @@
 - `pnpm test:e2e` — Playwright browser tests against the harness (requires installed
   Chromium: `pnpm exec playwright install chromium`)
 - `pnpm typecheck` / `pnpm lint` / `pnpm format` / `pnpm format:check`
+- `pnpm audit --audit-level high` — fails on high or critical advisories, except those
+  listed in `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`
 - `npm pack --dry-run` — inspect the publishable tarball
 
 CI runs typecheck, lint, `format:check`, unit tests, build, the NodeNext consumer
-typecheck, the browser e2e suite, and the pack dry-run on every push.
+typecheck, the browser e2e suite, and the pack dry-run on every push. The daily workflow
+(`daily.yml`) runs `pnpm audit` and opens or comments on the open `dependency-alert` issue
+when it finds a high or critical advisory; its job has 5 minutes.
 
 ## Development flow (tests-first)
 
