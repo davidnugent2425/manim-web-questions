@@ -6,9 +6,7 @@ The home of **`@davidnugent2425/manim-web-questions`**: graded interactive
 [manim-web](https://github.com/maloyan/manim-web) scenes. It owns the manim-coupled
 interactive layer that any quiz/lesson host can embed — the typed scene contract, the
 scene lifecycle factory, three reusable scene families, and the interaction kit. It was
-extracted from
-[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes)
-(this repo retains that full git history), and that repo remains the flagship consumer.
+extracted from a quiz app, and this repo retains that full git history.
 
 Everything host-side is deliberately **out of scope**: question data models,
 multiple-choice/matching mechanics, quiz sequencing, prose/markdown rendering, and UI

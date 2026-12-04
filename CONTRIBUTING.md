@@ -4,9 +4,7 @@ This package owns the **manim-coupled interactive layer** only: the `SceneApi` c
 the scene lifecycle factory, the scene families, and the interaction kit (`CONTEXT.md`
 holds the module-by-module inventory). Host concerns —
 question data models, multiple-choice/matching mechanics, quiz sequencing, prose
-rendering — belong in consumers (see
-[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes), the
-flagship consumer).
+rendering — belong in consumers.
 
 `CONTEXT.md` also holds the shared vocabulary — read it before working here.
 
