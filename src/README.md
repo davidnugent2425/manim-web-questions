@@ -178,6 +178,3 @@ onBeforeUnmount(() => {
   <p v-if="state.kind === 'graded'">{{ state.result.ok ? 'Correct!' : 'Not quite.' }}</p>
 </template>
 ```
-
-[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes) is a
-full Vue host built this way.

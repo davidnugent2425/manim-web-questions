@@ -56,14 +56,12 @@ and drag limits are per-scene options, and colors, fonts and arrow styling come 
 package-wide theme that defaults to the familiar 3b1b look.
 
 [**Scene families, options and the interaction kit**](src/README.md) covers all of that in
-detail, including a plain-HTML host and a Vue host you can copy.
-[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes) is a
-full Vue host built on this package, with fourteen lessons of linear-algebra questions. Its
-lesson list, and one of its questions running a scene from here:
+detail, including a plain-HTML host and a Vue host you can copy. One graded scene from each
+family, dragged and graded:
 
-| A host built on this package                                                                                                    | One of its graded scenes                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| ![The community-3b1b-quizzes lesson list, one row per chapter with a poster and a start link](docs/images/quizzes-lessons.webp) | ![The basis vectors dragged to shear a shaded parallelogram over a grid](docs/images/quizzes-interactive.webp) |
+| Drag a vector onto a target                                                                                                       | Drag î and ĵ to transform the plane                                                                                            | Drag a polygon's corner                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A cursor drags a vector around the plane until it snaps onto its target (-3, -3) and turns green](docs/images/drag-target.webp) | ![A cursor drags î and then ĵ, and the grid warps live with them until the matrix is graded](docs/images/basis-transform.webp) | ![A cursor drags the free corner of a polygon between vectors v and w until the parallelogram is graded](docs/images/polygon-free.webp) |
 
 ## Develop
 
@@ -85,7 +83,5 @@ skip auto-installing optional peers, all set in `pnpm-workspace.yaml`. CI runs e
 
 ## Provenance
 
-Extracted from
-[community-3b1b-quizzes](https://github.com/davidnugent2425/community-3b1b-quizzes), where
-the layer grew question by question. This repository keeps that full git history, so
-`git log` and `git blame` reach back through the extraction.
+Extracted from the quiz app where the layer grew question by question. This repository
+keeps that full git history, so `git log` and `git blame` reach back through the extraction.

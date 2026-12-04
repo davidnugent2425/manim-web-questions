@@ -10,7 +10,7 @@ commit and workflow run that built it.
 
 Never run `npm publish` locally. Once a version has been published by a trusted
 publisher, a later version without that evidence is a trust downgrade, and consumers
-running pnpm's `trustPolicy: no-downgrade` (community-3b1b-quizzes among them) refuse to
+running pnpm's `trustPolicy: no-downgrade` refuse to
 install it.
 
 Every publish goes to the user-scoped `@davidnugent2425/manim-web-questions`, and the
